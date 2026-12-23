@@ -39,7 +39,7 @@
 
 ### 方式一：GitHub Actions 自动打包
 
-Fork 或推送代码到 `main` 分支后，在 Actions 页面等待 `Build Sanguo APK`（`.github/workflows/build-apk.yml`）完成，在 Artifacts 下载 `sanguo-plugin-debug-apk`。
+如需启用云端自动构建，在仓库中添加 `.github/workflows/build-apk.yml`（使用 JDK 17 + Gradle 8.7 执行 `gradle assembleDebug --no-daemon` 并上传 `app/build/outputs/apk/debug/app-debug.apk`）。
 
 ### 方式二：本地构建
 
