@@ -1,58 +1,103 @@
 # 三国台词插件（Android）
 
-把日常白话一键改写成 **94 版央视《三国演义》通用台词风格** 的 Android 辅助工具（Android 8.0+，微信/QQ/任意 App 输入法直接原地替换，无需复制粘贴）。
+把微信、QQ 里的日常白话，一键改成 **94 版央视《三国演义》** 的通用台词风格——点一下键盘上沿的 **三国** 按钮，不到 1 秒原地替换，不复制、不粘贴、不代发。
 
-> 示例：  
-> `你是谁啊，在干嘛呢` → `阁下究竟是何人？在此作甚？`  
-> `你怎么还没来，我等你半天了` → `你怎的还未到？我已候你半日了！`
+![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white)
+![Release](https://img.shields.io/badge/Release-v2.6-91271B)
+![License](https://img.shields.io/badge/License-MIT-blue)
 
-## 核心特性（v2.5）
+## 改写效果一览（真机实测）
 
-- **单一通用老三国风格，防对话跑偏**：`SanguoRewriter` 使用 `<原文>` 标签隔离输入、严格禁止模型“回答/反问/接话”及代入特定角色自称，搭配对照示例与低温度参数（`temperature = 0.5`），确保同立场、同人称忠实改写。
-- **全 App 一键自动浮现「三国」按钮**：开启无障碍服务后，只要打开输入法，键盘上沿自动出现可横向拖动的朱红金边「三国」按钮（自动避开密码框、系统界面与插件配置框）。
-- **免复制粘贴，直接原地替换**：
-  - 支持无障碍读写的 App（如 QQ、笔记等）：点击「三国」后直接读取草稿并通过 `ACTION_SET_TEXT` 原地替换。
-  - 屏蔽无障碍控件树的 App（如微信 8.0.81）：通过 Android 13+ 官方公开 API `AccessibilityService.SoftKeyboardController.switchToInputMethod` 无缝桥接内置 `SanguoImeService`，直接走标准 `InputConnection` 读取原文、改写、原地替换并自动切回原输入法（0 伪装、0 复制粘贴）。
-- **多入口兼容**：同时保留插件首页直转、系统纯文本分享（`ACTION_SEND`）与长按选词菜单（`ACTION_PROCESS_TEXT`）。
-- **开放模型接口**：支持 DeepSeek、硅基流动、豆包等任意兼容 OpenAI Chat Completions 格式的接口。
+| 日常白话 | 改写后（94 老三国通用味） |
+| :--- | :--- |
+| `你是谁啊，在干嘛呢` | 阁下究竟是何人？眼下又正作何事？ |
+| `哥们，晚上7点一起吃火锅吗` | 兄台，今夜7点可愿与我同去吃火锅？ |
+| `不好意思刚刚忘回消息了` | 实在惭愧，方才一时疏忽，竟忘了回你的消息。 |
+| `太离谱了，这也能输` | 岂有此理，这般局面竟也能输？ |
+| `你怎么还没来，我等你半天了` | 你怎的还未到？我已候你半日了！ |
 
-## 快速使用
+## 为什么好用
 
-1. 前往 [Releases](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases) 下载最新 `sanguo-plugin-v2.5-debug.apk` 并安装（Android 8.0+；直接覆盖升级无需卸载旧版）。
-2. 打开「三国台词插件」，填写 API 接口地址、API Key 和模型名称（默认 DeepSeek `deepseek-flash`），点击 **保存配置**。
-3. 点击 **开启「三国」键盘按钮** → 在系统无障碍设置中启用「三国台词 · 键盘按钮」。
-4. 点击 **启用「三国台词」换词键盘** → 启用「三国台词 · 快捷换词键盘」（**保持你常用的搜狗/百度/微信输入法为默认即可**）。
-5. 回到微信、QQ 或任意聊天/笔记输入框，打完白话直接点击键盘上沿的红色 **三国** 按钮，不到 1 秒即可原地替换（不会自动发送消息）。
+- **像翻译，不像陪聊**：`SanguoRewriter` 通过 `<原文>` 标签隔离输入并强制“同立场、同人称”改写，搭配 10 组日常语气对照示例，问句还是问句、催促还是催促，不会答非所问或乱冒充诸葛亮/曹操/张飞。
+- **古味自然，保留现代词**：半文半白、口语骨架配老剧节奏，发微信/QQ 不显尴尬；时间、数字以及「火锅、奶茶、外卖、快递、PPT」等现代名词原样融入句中，不生造晦涩古词。
+- **全 App 通用，免复制粘贴**：打开输入法自动在键盘上沿浮现可横向拖动的朱红金边 **三国** 按钮（自动避开密码框、系统界面与插件配置框）。
+- **只改写，不代发**：替换后留在输入框里，确认无误再自己按发送。
+- **开放模型接口**：默认适配 DeepSeek（`deepseek-flash`），也支持硅基流动、豆包等任何兼容 OpenAI Chat Completions 格式的接口。
+
+## 工作原理
+
+```mermaid
+flowchart LR
+    A["打完白话<br/>点击键盘上沿「三国」"] --> B{"当前输入框是否<br/>开放无障碍节点?"}
+    B -- "是（QQ / 笔记等）" --> C["读取原文 → 调用模型改写"]
+    C --> D["ACTION_SET_TEXT<br/>原地替换"]
+    B -- "否（如微信 8.0.81）" --> E["SoftKeyboardController<br/>无缝切入内置 SanguoImeService"]
+    E --> F["InputConnection 直读原文<br/>改写 → 原地替换 → 自动切回原输入法"]
+```
+
+- 零第三方输入法修改，零系统无障碍类名伪装。
+- `SanguoBarService` 与 `SanguoImeService` 均使用 Android 官方公开接口协同工作。
+
+## 4 步上手
+
+1. **下载安装**：前往 [Releases](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases) 下载 `sanguo-plugin-v2.6-debug.apk` 安装（Android 8.0+，覆盖升级保留配置）。
+2. **填写接口**：打开「三国台词插件」，填入你的 API 地址、API Key 和模型名，点 **保存配置**。
+3. **开启两个开关**：
+   - 点 **开启「三国」键盘按钮** → 在无障碍设置中启用「三国台词 · 键盘按钮」。
+   - 点 **启用「三国台词」换词键盘** → 启用「三国台词 · 快捷换词键盘」（**平时默认输入法仍保持搜狗/百度/微信等常用输入法**）。
+4. **直接开用**：回到微信、QQ 或其他 App，打完白话点键盘上沿红色 **三国** 按钮即可（按钮可左右拖动并自动记住位置）。
 
 ### 小米 / 澎湃 OS（HyperOS）保活建议
 
-- 若无障碍服务灰掉或提示受限设置：进入「应用信息 → 右上角菜单 → 允许受限设置」。
-- 在多任务界面将「三国台词插件」**下拉加锁**，并将省电策略设为 **无限制**，避免上滑清理后台时杀掉无障碍服务。
+- 若无障碍开关显示灰置或受限：进入「应用信息 → 右上角菜单 → 允许受限设置」。
+- 在多任务界面将「三国台词插件」**下拉加锁**，并将省电策略设为 **无限制**，防止上滑一键清后台杀掉服务。
 
-## 隐私与安全说明
+## 隐私与安全
 
-- 无障碍服务仅订阅窗口、焦点与点击变化事件（**不监听 `typeViewTextChanged` 打字内容**），不会记录或上传你的聊天历史。
-- API Key 仅保存在本机 `SharedPreferences` 中，不经过任何第三方中转服务器；仅在你主动点击「三国」或转换按钮时，才向你自己配置的接口发送当前草稿文本。
-- 不修改任何第三方输入法安装包，不使用任何系统无障碍类名伪装。
+- 无障碍服务仅监听窗口、焦点与点击事件，**不订阅 `typeViewTextChanged`**，不记录或上传聊天历史。
+- API Key 仅保存在本机 `SharedPreferences`，无任何第三方中转服务器；仅在你主动点击「三国」或转换按钮时，才将当前草稿发往你自配的接口。
+- 密码框、系统界面与插件自身配置框自动隐藏悬浮按钮。
 
-## 自行编译
+## 常见问题
 
-### 方式一：GitHub Actions 自动打包
+**Q：微信里也能直接替换，不用手动粘贴吗？**  
+可以。微信 `8.0.81` 屏蔽了常规无障碍控件树，插件会自动通过官方 `SoftKeyboardController.switchToInputMethod`（Android 13+）瞬时切入内置 `SanguoImeService`，走标准 `InputConnection` 直读原文、改写替换后自动切回原输入法，全程只需要点一次「三国」。
 
-如需启用云端自动构建，在仓库中添加 `.github/workflows/build-apk.yml`（使用 JDK 17 + Gradle 8.7 执行 `gradle assembleDebug --no-daemon` 并上传 `app/build/outputs/apk/debug/app-debug.apk`）。
+**Q：切回原输入法失败或系统版本低于 Android 13 怎么办？**  
+会自动降级为快捷改写面板，或在换词键盘左上角提示切回搜狗；点击「三国」仍可完成改写并写入剪贴板兜底。
 
-### 方式二：本地构建
+**Q：改写时把“我”变成“亮 / 孤 / 俺”了？**  
+v2.6 已明确统一为通用老三国风格并禁用特定人物自称；如使用较小的自定义模型，可酌情更换为 `deepseek-flash` 等指令遵循更强的模型。
+
+## 项目结构
+
+```text
+app/src/main/java/com/sanguo/plugin/
+├── SanguoRewriter.kt        # 统一 94 老三国改写提示词与输出清洗
+├── LlmClient.kt             # OpenAI 兼容 Chat Completions 请求封装
+├── Endpoint.kt              # DeepSeek 默认地址与旧模型名自动迁移
+├── SanguoBarService.kt      # 输入法上沿可拖动「三国」按钮与无障碍协同
+├── SanguoImeService.kt      # 内置轻量换词键盘（InputConnection 原地直读直换）
+├── SanguoBridge.kt          # 无障碍服务与换词键盘的进程内桥接状态
+├── MainActivity.kt          # 接口配置、权限引导与测试框
+└── ProcessTextActivity.kt   # 系统选中文字菜单 / 应用内转换入口
+```
+
+## 本地构建
 
 环境要求：JDK 17 / 21、Android SDK 34（`build-tools 34.0.0`）、Gradle 8.7。
 
 ```bash
-# 配置 local.properties 指定你的 Android SDK 路径，例如：
+# 在项目根目录创建 local.properties，指向你的 Android SDK：
 # sdk.dir=/path/to/Android/Sdk
 gradle assembleDebug --no-daemon
 ```
 
 产物位于 `app/build/outputs/apk/debug/app-debug.apk`。
 
-## 许可证
+> 如需在自己仓库启用 GitHub Actions 云端自动打包，请使用带 `workflow` 权限的 Token 添加 `.github/workflows/build-apk.yml`（JDK 17 + Gradle 8.7 执行 `gradle assembleDebug --no-daemon` 并上传产物）。
+
+## 开源协议
 
 [MIT License](LICENSE)
