@@ -30,7 +30,7 @@ internal object LlmClient {
             if (URL(apiUrl).host == "api.deepseek.com" && model == DEFAULT_MODEL) {
                 put("thinking", JSONObject().put("type", "disabled"))
             }
-            put("temperature", 0.55)
+            put("temperature", 0.65)
             put("messages", JSONArray().apply {
                 put(JSONObject().put("role", "system").put("content", systemPrompt))
                 put(JSONObject().put("role", "user").put("content", userText))
