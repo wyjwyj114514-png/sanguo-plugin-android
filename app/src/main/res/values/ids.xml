@@ -1,0 +1,5 @@
+<resources>
+    <item type="id" name="draft" />
+    <item type="id" name="converted" />
+    <item type="id" name="convert_selection" />
+</resources>

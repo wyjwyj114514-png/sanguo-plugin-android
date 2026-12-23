@@ -1,0 +1,3 @@
+<resources>
+    <string name="bar_description">在微信、QQ 和插件测试框的键盘边缘显示「三国」。点按后将当前输入框的整段文字发给你配置的模型，选中台词后替换原文。不会自动发送消息。可随时在此关闭。</string>
+</resources>
