@@ -30,7 +30,9 @@ internal object LlmClient {
             if (URL(apiUrl).host == "api.deepseek.com" && model == DEFAULT_MODEL) {
                 put("thinking", JSONObject().put("type", "disabled"))
             }
-            put("temperature", 0.65)
+            put("temperature", 0.8)
+            put("frequency_penalty", 0.3)
+            put("presence_penalty", 0.2)
             put("messages", JSONArray().apply {
                 put(JSONObject().put("role", "system").put("content", systemPrompt))
                 put(JSONObject().put("role", "user").put("content", userText))
@@ -64,12 +66,12 @@ internal object LlmClient {
             check(choice.optString("finish_reason", "") in listOf("", "stop", "null")) {
                 "模型输出被截断，原稿未变"
             }
-            val content = choice
-                .getJSONObject("message")
-                .getString("content")
-                .trim()
-                .removeSurrounding("“", "”")
-                .removeSurrounding("\"")
+            val content = SanguoRewriter.stripOuterQuotesSafe(
+                choice
+                    .getJSONObject("message")
+                    .getString("content")
+                    .trim()
+            )
 
             if (content.isEmpty()) {
                 throw RuntimeException("模型返回内容为空")
