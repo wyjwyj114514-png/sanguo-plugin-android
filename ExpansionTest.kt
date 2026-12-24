@@ -28,6 +28,41 @@ fun main() {
     check(SanguoRewriter.cleanOutput("老兄，\n莫急！", false) == "老兄，莫急！")
     check(SanguoRewriter.cleanOutput("第一行\n第二行\n注：解释", true) == "第一行\n第二行")
 
+    // Exercise the expansion gateway, not just the string cleaner.
+    val seed = "此事当如何？"
+    val good = "事已至此，岂能坐视？\n\n我且问你：“此事当如何处置？”"
+    val first = Expansion.prepare(owner, "怎么办") { _, _ -> seed }
+    Expansion.accept(first)
+    for (tail in listOf("夤叀", "xYz。", "a9z1。", "##￥。", "？？？？？？？", "\uFFFD。", "\uD83D。", "\u200B", "兮兮兮兮兮。", "来也来也来也来也！",
+        "<下文预告>邻段。</下文预告>", "</待扩写", "<|im_end|>", "\n末段：是。")) {
+        var tries = 0
+        val fixed = Expansion.prepare(owner, seed) { _, _ -> if (++tries == 1) good + tail else good }
+        check(tries == 2 && fixed.after.text == good) { "bad tail accepted: $tail" }
+    }
+    val longText = "甲".repeat(460) + "。\n\n" + "乙".repeat(520) + "。"
+    Expansion.accept(Expansion.Change(first.after, Expansion.Draft(owner, seed, longText, 7)))
+    var count = 0
+    val failure = runCatching {
+        Expansion.prepare(owner, longText) { _, _ -> "文".repeat(800) + "如此便好" + if (++count == 1) "。" else "。齉乂" }
+    }
+    check(failure.isFailure && count == 3)
+    check(Expansion.prepare(owner, longText, true) { _, _ -> error("network") }.after == first.after)
+
+    val pair = "\uD83D\uDE00"
+    val left = "甲".repeat(139)
+    val right = "乙".repeat(139)
+    check(Expansion.extractLeadingContext(left + pair + right, 140) == left)
+    check(Expansion.extractTrailingContext(left + pair + right, 140) == right)
+    val root = "甲".repeat(299) + pair + "中" + pair + "乙".repeat(299)
+    val question = "诸位，CAD可曾绘就？"
+    Expansion.accept(Expansion.Change(first.after, Expansion.Draft(owner, root, question, 4)))
+    val clean = "诸位，我且再问一句：你们手中那幅图，可是用CAD？" + pair
+    check(Expansion.prepare(owner, question) { _, p ->
+        check(Charsets.UTF_8.newEncoder().canEncode(p))
+        clean
+    }.after.text == clean)
+    println("PASS: 14 corrupt tails, late chunk abort + undo, UTF-16, CAD and emoji")
+
     fun step(text: String) = Expansion.prepare(owner, text) { system, prompt ->
         if (system == null) "足下何故未至？" else {
             check("<初稿原意>\n你怎么还没来\n</初稿原意>" in prompt)

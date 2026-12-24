@@ -4,7 +4,7 @@
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white)
-![Release](https://img.shields.io/badge/Release-v2.9-91271B)
+![Release](https://img.shields.io/badge/Release-v2.9.1-91271B)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 ## 连点「三国」写成文章
@@ -12,14 +12,15 @@
 输入白话，点一次「三国」，等文字替换完成后再点。同一份稿件每次以约 `1.5～2.2` 倍弹性扩写，从高文采、强张力的 94 老三国正剧台词逐步升华为对偶排比工整、起承转合分明的古风雄文。只改不发。首轮原文 `≤ 1200` 字先走改写而非直接扩写；超过 `1200` 字时智能分段改写。
 
 - 仅在运行期间记住最近一份稿件（兼容微信/QQ 换行折叠）。改写的文字与上版不一致或换到另一应用时，按新稿处理。若只处理部分文字，每次需重新选中对应部分。
-- 不设整篇固定字数上限。长文优先按段落→句号→逗号切分，带上初稿、前后文线索与按轮次匹配的 `<94版原剧长篇陈词参考>`，全部完成后一次回填。每一轮必须换新开场句并重组句式，避免照抄上轮开头；单段长度偏离较大时温柔重试一次，失败或取消不回填半成品。
+- 不设整篇固定字数上限。长文优先按段落→句号→逗号切分，带上初稿、前后文线索与按轮次匹配的 `<94版原剧长篇陈词参考>`，全部完成后一次回填。每一轮必须换新开场句并重组句式，避免照抄上轮开头；每段在拼接前检查句尾、异常字符和提示词残留。检测到异常或篇幅偏离较大时，只重试该段一次；仍失败或取消时保留原稿和回退记录。
+- 截取初稿和相邻段落时保留完整的 UTF-16 字符，避免在切分处截断表情和生僻字。
 - 每段单独调用已配置的模型，长文耗时和请求数会增加。实际篇幅仍受模型、输入框及系统传输能力影响。
 
 Android：点键盘上沿的「三国」，拟稿时可点「取消」。长按浮钮后松开可回退一版。
 
 ## 改写效果一览（v2.9 · 高文采强张力 94 老三国正剧风）
 
-与桌面版 [sanguo-plugin-windows](https://github.com/wyjwyj114514-png/sanguo-plugin-windows) `v1.6` **逐字同步**系统提示词、84 集 94 原剧动态语感库（`CorpusBank` Style-RAG）、十二时辰/时长换算与输出清洗：
+与桌面版 [sanguo-plugin-windows](https://github.com/wyjwyj114514-png/sanguo-plugin-windows) `v1.6.1` 同步系统提示词、84 集 94 原剧动态语感库（`CorpusBank` Style-RAG）、十二时辰/时长换算与输出清洗：
 
 | 日常白话 | 改写后（94 老三国正剧风） |
 | :--- | :--- |
@@ -56,7 +57,7 @@ flowchart LR
 
 ## 4 步上手
 
-1. **下载安装**：前往 [Releases](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases) 下载 `sanguo-plugin-v2.9-debug.apk` 安装（Android 8.0+，覆盖升级保留配置）。
+1. **下载安装**：前往 [Releases](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases) 下载 `sanguo-plugin-v2.9.1-debug.apk` 安装（Android 8.0+，覆盖升级保留配置）。
 2. **填写接口**：打开「三国台词插件」，填入你的 API 地址、API Key 和模型名，点 **保存配置**。
 3. **开启两个开关**：
    - 点 **开启「三国」键盘按钮** → 在无障碍设置中启用「三国台词 · 键盘按钮」。
