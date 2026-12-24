@@ -34,10 +34,19 @@ fun main() {
     val first = Expansion.prepare(owner, "怎么办") { _, _ -> seed }
     Expansion.accept(first)
     for (tail in listOf("夤叀", "xYz。", "a9z1。", "##￥。", "？？？？？？？", "\uFFFD。", "\uD83D。", "\u200B", "兮兮兮兮兮。", "来也来也来也来也！",
-        "<下文预告>邻段。</下文预告>", "</待扩写", "<|im_end|>", "\n末段：是。")) {
+        "<下文预告>邻段。</下文预告>", "</待扩写", "<|im_end|>", "\n末段：是。", "是。", "\n是。", "\r\n否。", "是。是。", "有劳了。是。")) {
         var tries = 0
         val fixed = Expansion.prepare(owner, seed) { _, _ -> if (++tries == 1) good + tail else good }
         check(tries == 2 && fixed.after.text == good) { "bad tail accepted: $tail" }
+    }
+    for (last in listOf(true, false)) {
+        check("末段：" !in Expansion.buildChunkPrompt(3, last, seed, "", "", seed, 24, 50))
+    }
+    for (ending in listOf("所言甚是。", "正是。", "众人齐声应道：“是。”", "此事究竟可行与否？")) {
+        val valid = "说来此事非同小可，尚须细细斟酌。" + ending
+        var calls = 0
+        val accepted = Expansion.prepare(owner, seed) { _, _ -> calls++; valid }
+        check(calls == 1 && accepted.after.text == valid)
     }
     val longText = "甲".repeat(460) + "。\n\n" + "乙".repeat(520) + "。"
     Expansion.accept(Expansion.Change(first.after, Expansion.Draft(owner, seed, longText, 7)))
@@ -61,7 +70,7 @@ fun main() {
         check(Charsets.UTF_8.newEncoder().canEncode(p))
         clean
     }.after.text == clean)
-    println("PASS: 14 corrupt tails, late chunk abort + undo, UTF-16, CAD and emoji")
+    println("PASS: 19 corrupt tails, 4 legitimate endings, late chunk abort + undo, UTF-16, CAD and emoji")
 
     fun step(text: String) = Expansion.prepare(owner, text) { system, prompt ->
         if (system == null) "足下何故未至？" else {

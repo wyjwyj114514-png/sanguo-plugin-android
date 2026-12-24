@@ -15,6 +15,7 @@ internal object Expansion {
 
     // Inspect raw output before cleanOutput erases the markers around echoed context.
     private val contamination = Regex("""[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B\uFEFF\uFFFD]|[。！？!?…]{7}|<\||</?(?:待扩写|初稿原意|前文衔接|下文预告|94版原剧|本段>|原文>)|(?:末段|目标篇幅|前文衔接|下文预告|初稿原意|待扩写正文)\s*[:：]|目标篇幅约""")
+    private val orphanFlag = Regex("""(?:^|[。！？!?….\n][”’」』）】"']*\s*)[是否]\z""")
     private val repeatedTail = Regex("""([^\s\p{P}]{1,12})\1{3}\z""")
     private val tokenTail = Regex("""(?<![A-Za-z0-9_])[A-Za-z0-9_]{3,}\z|[#$%&@^~=+*/\\|￥＃＠]{2,}\z""")
 
@@ -193,7 +194,7 @@ internal object Expansion {
         val sb = StringBuilder()
         sb.append("第").append(nextRound).append("轮，").append(getRoundStyle(nextRound)).append("。")
         sb.append("目标篇幅约").append(targetMin).append("～").append(targetMax).append("字。")
-        sb.append("末段：").append(if (isLast) "是" else "否").append("。\n")
+        sb.append(if (isLast) "请在本段自然收束全文。\n" else "后文仍有延续，本段只须承上启下。\n")
         val exemplar = CorpusBank.selectExpansionExemplar(nextRound, root)
         if (exemplar.isNotEmpty()) {
             sb.append("<94版原剧长篇陈词参考>\n").append(exemplar).append("\n</94版原剧长篇陈词参考>\n")
@@ -222,7 +223,7 @@ internal object Expansion {
         }
         if (end == 0 || text[end - 1] !in "。！？!?….") return false
         val stem = text.substring(0, end).trimEnd { it in "。！？!?…." }.trimEnd()
-        if (stem.isEmpty() || repeatedTail.containsMatchIn(stem)) return false
+        if (stem.isEmpty() || orphanFlag.containsMatchIn(stem) || repeatedTail.containsMatchIn(stem)) return false
         val word = tokenTail.find(stem)?.value ?: return true
         return part.contains(word, ignoreCase = true) || root.contains(word, ignoreCase = true)
     }
