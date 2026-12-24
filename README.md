@@ -4,7 +4,7 @@
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white)
-![Release](https://img.shields.io/badge/Release-v2.9.2-91271B)
+![Release](https://img.shields.io/badge/Release-v3.0-91271B)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 ## 连点「三国」写成文章
@@ -20,7 +20,7 @@ Android：点键盘上沿的「三国」，拟稿时可点「取消」。长按�
 
 ## 改写效果一览（v2.9 · 高文采强张力 94 老三国正剧风）
 
-与桌面版 [sanguo-plugin-windows](https://github.com/wyjwyj114514-png/sanguo-plugin-windows) `v1.6.2` 同步系统提示词、84 集 94 原剧动态语感库（`CorpusBank` Style-RAG）、十二时辰/时长换算与输出清洗：
+与桌面版 [sanguo-plugin-windows](https://github.com/wyjwyj114514-png/sanguo-plugin-windows) `v1.7` 同步系统提示词、84 集 94 原剧动态语感库（`CorpusBank` Style-RAG）、十二时辰/时长换算与输出清洗：
 
 | 日常白话 | 改写后（94 老三国正剧风） |
 | :--- | :--- |
@@ -57,7 +57,7 @@ flowchart LR
 
 ## 4 步上手
 
-1. **下载安装**：前往 [Releases](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases) 下载 `sanguo-plugin-v2.9.2-debug.apk` 安装（Android 8.0+，覆盖升级保留配置）。
+1. **下载安装**：前往 [Releases](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases) 下载 `sanguo-plugin-v3.0-debug.apk` 安装（Android 8.0+，覆盖升级保留配置）。
 2. **填写接口**：打开「三国台词插件」，填入你的 API 地址、API Key 和模型名，点 **保存配置**。
 3. **开启两个开关**：
    - 点 **开启「三国」键盘按钮** → 在无障碍设置中启用「三国台词 · 键盘按钮」。
@@ -95,7 +95,8 @@ app/src/main/java/com/sanguo/plugin/
 ├── SanguoRewriter.kt        # 统一 94 老三国高文采提示词与多行安全输出清洗
 ├── LlmClient.kt             # OpenAI 兼容 Chat Completions 请求封装
 ├── Endpoint.kt              # DeepSeek 默认地址与旧模型名自动迁移
-├── SanguoBarService.kt      # 输入法上沿可拖动「三国」按钮与无障碍协同
+├── SanguoBarService.kt      # 输入法上沿可拖动悬浮钮、防漂移保护与无障碍协同
+├── SealButtonView.kt        # 自绘古风朱漆双线金框「三國」悬浮钮
 ├── SanguoImeService.kt      # 内置轻量换词键盘（InputConnection 原地直读直换）
 ├── SanguoBridge.kt          # 无障碍服务与换词键盘的进程内桥接状态
 ├── MainActivity.kt          # 接口配置、权限引导与测试框

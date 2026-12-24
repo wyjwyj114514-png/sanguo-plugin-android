@@ -48,6 +48,7 @@ class SanguoBarService : AccessibilityService() {
     private var queued = false
     private var panelShowing = false
     private var buttonShowing = false
+    private var draggingButton = false
     private val sync = Runnable { queued = false; updateAnchor() }
     private val retrySync = Runnable { updateAnchor() }
     private val ink = Color.rgb(55, 36, 28)
@@ -200,19 +201,23 @@ class SanguoBarService : AccessibilityService() {
             return
         }
         val field = focusedEditor(bounds)
-        if (buttonShowing && activePkg == shownPkg && overlay != null) {
+        if (buttonShowing && overlay != null && (activePkg == shownPkg || activePkg.isEmpty() || activePkg in IME_PACKAGES)) {
+            if (draggingButton) return
             editor = field
-            if (bounds != shownIme) {
+            val moved = abs(bounds.top - shownIme.top) >= dp(6) ||
+                abs(bounds.left - shownIme.left) >= dp(6) ||
+                abs(bounds.width() - shownIme.width()) >= dp(6)
+            if (moved) {
                 ime = bounds
                 lastIme = Rect(bounds)
                 shownIme = Rect(bounds)
                 val v = overlay
                 val params = v?.layoutParams as? WindowManager.LayoutParams
                 if (v != null && params != null && v.isAttachedToWindow) {
-                    val width = dp(60)
+                    val width = dp(SealButtonView.WIDTH_DP)
                     val range = (bounds.width() - width).coerceAtLeast(1)
                     params.x = bounds.left + (range * prefs.getFloat("bar_x", 0.72f)).toInt()
-                    params.y = bounds.top + dp(2)
+                    params.y = bounds.top
                     runCatching { wm.updateViewLayout(v, params) }
                 }
             }
@@ -238,6 +243,7 @@ class SanguoBarService : AccessibilityService() {
         task = null
         panelShowing = false
         buttonShowing = false
+        draggingButton = false
         panelOwnerPkg = ""
         removeOverlay()
         editor = null
@@ -299,43 +305,69 @@ class SanguoBarService : AccessibilityService() {
         buttonShowing = true
         panelOwnerPkg = ""
         val anchor = anchorRect()
-        val width = dp(60)
+        val width = dp(SealButtonView.WIDTH_DP)
         val range = (anchor.width() - width).coerceAtLeast(1)
         val left = anchor.left + (range * prefs.getFloat("bar_x", 0.72f)).toInt()
-        val button = label("三国", ivory).apply {
-            background = shape(red)
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 0)
-            contentDescription = "三国，一键改写为三国台词"
+        val button = SealButtonView(this).apply {
             setOnClickListener { triggerRewrite() }
         }
         var down = 0f
         var start = 0
         var moving = false
+        var longFired = false
+        val longPressHint = Runnable {
+            if (!moving && button.isAttachedToWindow) {
+                longFired = true
+                button.label = SealButtonView.UNDO_LABEL
+                button.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            }
+        }
         button.setOnTouchListener { view, event ->
             val params = view.layoutParams as WindowManager.LayoutParams
             val curAnchor = anchorRect()
             val curRange = (curAnchor.width() - width).coerceAtLeast(1)
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { down = event.rawX; start = params.x; moving = false }
+                MotionEvent.ACTION_DOWN -> {
+                    down = event.rawX; start = params.x; moving = false; longFired = false
+                    view.isPressed = true
+                    ui.postDelayed(longPressHint, android.view.ViewConfiguration.getLongPressTimeout().toLong())
+                }
                 MotionEvent.ACTION_MOVE -> {
-                    if (abs(event.rawX - down) > dp(6)) moving = true
+                    if (!moving && abs(event.rawX - down) > dp(6)) {
+                        moving = true
+                        draggingButton = true
+                        view.isPressed = false
+                        ui.removeCallbacks(longPressHint)
+                        button.label = SealButtonView.IDLE_LABEL
+                    }
                     if (moving) {
                         params.x = (start + (event.rawX - down).toInt()).coerceIn(curAnchor.left, curAnchor.left + curRange)
                         runCatching { wm.updateViewLayout(view, params) }
                     }
                 }
-                MotionEvent.ACTION_UP -> if (!moving) {
-                    if (event.eventTime - event.downTime >= android.view.ViewConfiguration.getLongPressTimeout())
-                        triggerRewrite(undo = true)
-                    else view.performClick()
-                } else {
-                    prefs.edit().putFloat("bar_x", (params.x - curAnchor.left).toFloat() / curRange).apply()
+                MotionEvent.ACTION_UP -> {
+                    ui.removeCallbacks(longPressHint)
+                    draggingButton = false
+                    view.isPressed = false
+                    button.label = SealButtonView.IDLE_LABEL
+                    if (!moving) {
+                        if (longFired || event.eventTime - event.downTime >= android.view.ViewConfiguration.getLongPressTimeout())
+                            triggerRewrite(undo = true)
+                        else view.performClick()
+                    } else {
+                        prefs.edit().putFloat("bar_x", (params.x - curAnchor.left).toFloat() / curRange).apply()
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    ui.removeCallbacks(longPressHint)
+                    draggingButton = false
+                    view.isPressed = false
+                    button.label = SealButtonView.IDLE_LABEL
                 }
             }
             true
         }
-        attach(button, width, dp(36), left, anchor.top + dp(2), focusable = false)
+        attach(button, width, dp(SealButtonView.HEIGHT_DP), left, anchor.top, focusable = false)
     }
 
     // Refresh the active field at user gesture time. No text is read on keystrokes.
