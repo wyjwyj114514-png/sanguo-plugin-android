@@ -325,7 +325,11 @@ class SanguoBarService : AccessibilityService() {
                         runCatching { wm.updateViewLayout(view, params) }
                     }
                 }
-                MotionEvent.ACTION_UP -> if (!moving) view.performClick() else {
+                MotionEvent.ACTION_UP -> if (!moving) {
+                    if (event.eventTime - event.downTime >= android.view.ViewConfiguration.getLongPressTimeout())
+                        triggerRewrite(undo = true)
+                    else view.performClick()
+                } else {
                     prefs.edit().putFloat("bar_x", (params.x - curAnchor.left).toFloat() / curRange).apply()
                 }
             }
@@ -362,37 +366,41 @@ class SanguoBarService : AccessibilityService() {
         }
     }
 
-    private fun handoffToSanguoIme(pendingText: String? = null): Boolean {
+    private fun handoffToSanguoIme(change: Expansion.Change? = null, undo: Boolean = false, insert: Boolean = false): Boolean {
         val prevIme = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
         if (!prevIme.isNullOrEmpty() && !prevIme.startsWith("$packageName/")) {
             SanguoBridge.previousImeId = prevIme
             SanguoBridge.returnToPrevious = { switchToIme(prevIme) }
         }
         val sanguoImeId = findSanguoImeId() ?: return false
-        SanguoBridge.pendingCommitText = pendingText
+        SanguoBridge.pending = change
+        SanguoBridge.pendingUndo = undo
+        SanguoBridge.insertOnly = insert
         clear()
         val ok = switchToIme(sanguoImeId)
         if (!ok) {
-            SanguoBridge.pendingCommitText = null
+            SanguoBridge.pending = null
+            SanguoBridge.pendingUndo = false
         }
         return ok
     }
 
-    private fun triggerRewrite() {
+    private fun triggerRewrite(undo: Boolean = false) {
         val owner = activeAppPackage().ifEmpty { shownPkg }
         val field = currentField()
         val original = field?.text?.toString().orEmpty()
         if (field == null || original.isBlank()) {
             Log.d(TAG, "handoff to SanguoIme pkg=$owner readable=${field != null}")
-            if (handoffToSanguoIme(pendingText = null)) return
+            if (handoffToSanguoIme(undo = undo)) return
+            if (undo) { toast("未读到可回退的稿件"); return }
             Log.d(TAG, "fallback quickDraftPanel pkg=$owner")
             showQuickDraftPanel(owner)
             return
         }
-        rewriteAndReplace(original, owner, directInsertOnly = false)
+        rewriteAndReplace(original, owner, directInsertOnly = false, undo = undo)
     }
 
-    private fun rewriteAndReplace(original: String, ownerPkg: String, directInsertOnly: Boolean) {
+    private fun rewriteAndReplace(original: String, ownerPkg: String, directInsertOnly: Boolean, undo: Boolean = false) {
         val key = prefs.getString(MainActivity.KEY_API_KEY, null).orEmpty().trim()
         if (key.isEmpty()) {
             toast("请先在三国台词插件里填写 API Key 并保存")
@@ -402,30 +410,37 @@ class SanguoBarService : AccessibilityService() {
         val model = effectiveModel(url, prefs.getString(MainActivity.KEY_MODEL, null))
         val id = ++generation
         panelOwnerPkg = ownerPkg
-        showStatusBar("正在改写为三国台词…", ownerPkg, showRetry = false)
+        showStatusBar(if (undo) "回退中…" else "正在拟稿，可取消…", ownerPkg, showRetry = false)
         task = worker.submit {
-            val result = runCatching { SanguoRewriter.rewrite(url, key, model, original) }
+            val result = runCatching { SanguoRewriter.prepare(url, key, model, original, ownerPkg, undo) }
             ui.post {
                 if (id != generation) return@post
                 task = null
-                result.fold({ rewritten ->
+                result.fold({ change ->
+                    val rewritten = change.after.text
+                    if (activeAppPackage() != ownerPkg && !directInsertOnly) {
+                        toast("已切换应用，未替换")
+                        closePanel()
+                        return@post
+                    }
                     if (directInsertOnly) {
-                        if (!handoffToSanguoIme(pendingText = rewritten)) {
+                        if (!handoffToSanguoIme(change, insert = true)) {
                             copyLine(rewritten)
+                            Expansion.accept(change)
                             toast("台词已复制，请粘贴发送")
                             closePanel()
                         }
                     } else {
-                        replace(original, rewritten)
+                        replace(original, change)
                     }
                 }, { err ->
-                    val reason = when (err) {
+                    val reason = if (undo) "没有可回退的上一版" else when (err) {
                         is java.net.SocketTimeoutException -> "请求超时"
                         is java.io.IOException -> "网络连接失败"
                         else -> Regex("HTTP [0-9]{3}").find(err.message.orEmpty())?.value ?: "改写失败，请重试"
                     }
                     showStatusBar(reason, ownerPkg, showRetry = true, retryAction = {
-                        rewriteAndReplace(original, ownerPkg, directInsertOnly)
+                        rewriteAndReplace(original, ownerPkg, directInsertOnly, undo)
                     })
                 })
             }
@@ -545,9 +560,10 @@ class SanguoBarService : AccessibilityService() {
             .setPrimaryClip(ClipData.newPlainText("三国台词", text))
     }
 
-    private fun replace(original: String, chosen: String) {
+    private fun replace(original: String, change: Expansion.Change) {
+        val chosen = change.after.text
         val node = currentField()
-        if (node == null || node.text?.toString()?.trim() != original.trim()) {
+        if (node == null || node.packageName?.toString() != change.after.owner || node.text?.toString() != original) {
             toast("输入框或原文已变化，未替换")
             closePanel()
             return
@@ -556,11 +572,13 @@ class SanguoBarService : AccessibilityService() {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, chosen)
         }
         if (node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
-            toast("已改写为三国台词")
+            Expansion.accept(change)
+            toast(if (change.undo) "已回退" else "第${change.after.round}轮 · ${chosen.length}字")
             closePanel()
         } else {
-            if (!handoffToSanguoIme(pendingText = chosen)) {
+            if (!handoffToSanguoIme(change)) {
                 copyLine(chosen)
+                Expansion.accept(change)
                 toast("此输入框不支持直填，已复制到剪贴板")
                 closePanel()
             }

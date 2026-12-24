@@ -80,13 +80,16 @@ class MainActivity : AppCompatActivity() {
             hint = "改写后的通用老三国台词会显示在这里。"
         }
         layout.addView(output)
+        var lastSource = ""
+        var requestedSource: String? = null
         val conversion = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == RESULT_OK) {
                 output.text = it.data?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
+                lastSource = requestedSource.orEmpty()
             }
         }
 
-        addLabel("先在下方填写并保存接口配置。开启「三国台词 · 键盘按钮」并启用「三国台词」换词键盘后，在微信、QQ 及所有 App 打完字，直接点键盘上沿「三国」即可一键改写为通用老三国台词并原地替换，无需复制粘贴。澎湃 OS 建议在多任务界面锁定本应用卡片，并将省电策略设为「无限制」。")
+        addLabel("先在下方填写并保存接口配置。开启「三国台词 · 键盘按钮」并启用「三国台词」换词键盘后，在微信、QQ 及所有 App 打完字，点键盘上沿「三国」改写，等回填后再点约翻倍扩写；长按松开回退一版。澎湃 OS 建议在多任务界面锁定本应用卡片，并将省电策略设为「无限制」。")
         keyboardSettings = Button(this).apply {
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }
@@ -150,7 +153,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             saveConfig()
-            output.text = ""
+            requestedSource = draft.text.toString()
             conversion.launch(Intent(this, ProcessTextActivity::class.java).apply {
                 action = Intent.ACTION_PROCESS_TEXT
                 type = "text/plain"
@@ -158,7 +161,15 @@ class MainActivity : AppCompatActivity() {
                 putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false)
             })
         }
-        convert.setOnClickListener { runConversion(draft.text.toString()) }
+        convert.setOnClickListener {
+            val source = draft.text.toString()
+            runConversion(if (source.isNotBlank() && source == lastSource && output.text.isNotBlank()) output.text.toString() else source)
+        }
+        draft.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable?) { lastSource = ""; requestedSource = null }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        })
         draft.customSelectionActionModeCallback = object : ActionMode.Callback {
             override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
                 menu.add(Menu.NONE, R.id.convert_selection, Menu.NONE, "三国台词化")

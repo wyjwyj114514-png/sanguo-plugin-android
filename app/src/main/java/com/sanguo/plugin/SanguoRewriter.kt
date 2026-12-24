@@ -30,7 +30,13 @@ internal object SanguoRewriter {
         <原文>哈哈笑死我了</原文> -> 哈哈哈！此事真是荒唐绝伦，直教某笑煞也！
     """.trimIndent()
 
-    fun rewrite(url: String, key: String, model: String, draft: String): String {
+    fun prepare(url: String, key: String, model: String, draft: String, owner: String, undo: Boolean = false) =
+        Expansion.prepare(owner, draft, undo) { system, input ->
+            if (system == null) rewrite(url, key, model, input)
+            else LlmClient.callLlmApi(url, key, model, system, input)
+        }
+
+    private fun rewrite(url: String, key: String, model: String, draft: String): String {
         val cleanInput = draft.trim()
         require(cleanInput.isNotEmpty()) { "原文为空" }
         val wrapped = """

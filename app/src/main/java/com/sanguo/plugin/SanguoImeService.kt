@@ -84,21 +84,23 @@ class SanguoImeService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         Log.d(TAG, "onStartInputView pkg=${info?.packageName.orEmpty()}")
-        val pending = SanguoBridge.pendingCommitText
-        if (!pending.isNullOrEmpty()) {
-            SanguoBridge.pendingCommitText = null
-            setStatus("正在填入台词…", "")
-            ui.postDelayed({
-                Log.d(TAG, "commitPending")
-                replaceInputText(pending, copyFallbackOnly = true)
-            }, 60)
-            return
-        }
+        cancelTask()
+        val pending = SanguoBridge.pending
+        val undo = SanguoBridge.pendingUndo
+        val insert = SanguoBridge.insertOnly
+        SanguoBridge.pending = null
+        SanguoBridge.pendingUndo = false
         if (isPasswordField(info)) {
             setStatus("密码框不支持改写，请切回搜狗", "")
             return
         }
-        loadAndRewrite()
+        if (pending != null) {
+            val id = generation
+            setStatus("正在填入台词…", "")
+            ui.postDelayed({ if (id == generation) replaceInputText(pending, insert) }, 60)
+            return
+        }
+        loadAndRewrite(undo)
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -127,7 +129,7 @@ class SanguoImeService : InputMethodService() {
                 toast("剪贴板为空，请先打字或复制一句话")
                 return
             }
-            rewriteAndCommit(clipText)
+            rewriteAndCommit(clipText, insert = true)
         } else {
             loadAndRewrite()
         }
@@ -150,25 +152,37 @@ class SanguoImeService : InputMethodService() {
 
     private fun readInputText(): String {
         val ic = currentInputConnection ?: return ""
-        val extracted = ic.getExtractedText(ExtractedTextRequest(), 0)?.text?.toString()
-        if (!extracted.isNullOrEmpty()) return extracted
-        val before = ic.getTextBeforeCursor(2000, 0)?.toString().orEmpty()
+        val extracted = ic.getExtractedText(ExtractedTextRequest(), 0)
+        if (extracted?.text != null && extracted.startOffset == 0 && extracted.partialStartOffset < 0)
+            return extracted.text.toString()
+        // Increase the request only when it filled completely; never delete a fixed-size slice.
+        fun side(before: Boolean): String {
+            var size = 2048
+            while (true) {
+                val chunk = (if (before) ic.getTextBeforeCursor(size, 0) else ic.getTextAfterCursor(size, 0))
+                    ?.toString().orEmpty()
+                if (chunk.length < size || size > Int.MAX_VALUE / 2) return chunk
+                size *= 2
+            }
+        }
+        val before = side(true)
         val selected = ic.getSelectedText(0)?.toString().orEmpty()
-        val after = ic.getTextAfterCursor(2000, 0)?.toString().orEmpty()
+        val after = side(false)
         return before + selected + after
     }
 
-    private fun loadAndRewrite() {
+    private fun loadAndRewrite(undo: Boolean = false) {
         cancelTask()
         val original = readInputText().trim()
         if (original.isEmpty()) {
             setStatus("输入框为空 · 切回打字或用剪贴板", "剪贴板改写")
             return
         }
-        rewriteAndCommit(original)
+        rewriteAndCommit(original, undo)
     }
 
-    private fun rewriteAndCommit(original: String) {
+    private fun rewriteAndCommit(original: String, undo: Boolean = false, insert: Boolean = false) {
+        val owner = currentInputEditorInfo?.packageName ?: return
         cancelTask()
         val key = prefs.getString(MainActivity.KEY_API_KEY, null).orEmpty().trim()
         if (key.isEmpty()) {
@@ -189,14 +203,14 @@ class SanguoImeService : InputMethodService() {
         }
 
         task = worker.submit {
-            val result = runCatching { SanguoRewriter.rewrite(url, key, model, original) }
+            val result = runCatching { SanguoRewriter.prepare(url, key, model, original, owner, undo) }
             ui.post {
                 if (id != generation) return@post
                 task = null
-                result.fold({ rewritten ->
-                    replaceInputText(rewritten, copyFallbackOnly = true)
+                result.fold({ change ->
+                    replaceInputText(change, insert)
                 }, { err ->
-                    val reason = when (err) {
+                    val reason = if (undo) "没有可回退的上一版" else when (err) {
                         is java.net.SocketTimeoutException -> "请求超时"
                         is java.io.IOException -> "网络连接失败"
                         else -> Regex("HTTP [0-9]{3}").find(err.message.orEmpty())?.value ?: "改写失败，请重试"
@@ -212,33 +226,35 @@ class SanguoImeService : InputMethodService() {
             .setPrimaryClip(ClipData.newPlainText("三国台词", text))
     }
 
-    private fun replaceInputText(chosen: String, copyFallbackOnly: Boolean = false) {
+    private fun replaceInputText(change: Expansion.Change, insert: Boolean) {
         val ic = currentInputConnection
-        if (ic == null) {
-            copyText(chosen)
-            toast("未连接到输入框，已复制到剪贴板")
+        val chosen = change.after.text
+        val current = readInputText()
+        if (currentInputEditorInfo?.packageName != change.after.owner || isPasswordField(currentInputEditorInfo)
+            || (!insert && current.trim().replace("\r\n", "\n") != change.before.text)) {
+            toast("输入框或原文已变化，未替换")
             returnToPreviousIme()
             return
         }
-        if (!copyFallbackOnly) copyText(chosen)
-        ic.beginBatchEdit()
-        try {
-            val fullText = ic.getExtractedText(ExtractedTextRequest(), 0)?.text
-            if (fullText != null) {
-                ic.setSelection(0, fullText.length)
-                ic.commitText(chosen, 1)
-            } else {
-                val beforeLen = ic.getTextBeforeCursor(2000, 0)?.length ?: 0
-                val afterLen = ic.getTextAfterCursor(2000, 0)?.length ?: 0
-                ic.deleteSurroundingText(beforeLen, afterLen)
-                ic.commitText(chosen, 1)
+        val ok = if (ic == null) false else {
+            ic.beginBatchEdit()
+            try {
+                ic.finishComposingText()
+                val whole = ic.getExtractedText(ExtractedTextRequest(), 0)
+                val exact = whole != null && whole.startOffset == 0 && whole.partialStartOffset < 0 &&
+                    whole.text?.toString() == current
+                val selected = insert || (ic.setSelection(0, current.length) &&
+                    (exact || ic.getSelectedText(0)?.toString() == current))
+                selected && ic.commitText(chosen, 1)
+            } finally {
+                ic.endBatchEdit()
             }
-        } finally {
-            ic.endBatchEdit()
         }
-        Log.d(TAG, "replaced")
-        toast("已改写为三国台词")
-        ui.postDelayed({ returnToPreviousIme() }, 90)
+        if (!ok) copyText(chosen)
+        Expansion.accept(change)
+        toast(if (!ok) "无法直填，已复制到剪贴板" else if (change.undo) "已回退" else "第${change.after.round}轮 · ${chosen.length}字")
+        val id = generation
+        ui.postDelayed({ if (generation == id) returnToPreviousIme() }, 90)
     }
 
     private fun returnToPreviousIme() {

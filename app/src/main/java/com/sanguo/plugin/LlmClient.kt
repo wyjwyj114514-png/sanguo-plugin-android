@@ -19,7 +19,7 @@ internal object LlmClient {
         val conn = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10_000
-            readTimeout = 35_000
+            readTimeout = 120_000
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             setRequestProperty("Authorization", "Bearer $apiKey")
@@ -60,8 +60,11 @@ internal object LlmClient {
             }
 
             val json = JSONObject(responseBody)
-            val content = json.getJSONArray("choices")
-                .getJSONObject(0)
+            val choice = json.getJSONArray("choices").getJSONObject(0)
+            check(choice.optString("finish_reason", "") in listOf("", "stop", "null")) {
+                "模型输出被截断，原稿未变"
+            }
+            val content = choice
                 .getJSONObject("message")
                 .getString("content")
                 .trim()

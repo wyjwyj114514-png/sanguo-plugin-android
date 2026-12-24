@@ -4,8 +4,18 @@
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white)
-![Release](https://img.shields.io/badge/Release-v2.7-91271B)
+![Release](https://img.shields.io/badge/Release-v2.8-91271B)
 ![License](https://img.shields.io/badge/License-MIT-blue)
+
+## 连点「三国」写成文章
+
+输入白话，点一次「三国」，等文字替换完成后再点。同一份稿件每次以约两倍为目标，从台词、铺陈逐步写成古风文章。只改不发。短稿首轮保留原有规则；超过 160 个 UTF-16 单元的初稿直接按文章处理，不压缩成两句。
+
+- 仅在运行期间记住最近一份稿件。改写的文字与上版不一致或换到另一应用时，按新稿处理。若只处理部分文字，每次需重新选中对应部分。
+- 不设整篇固定字数上限。长文按标点分段，带上初稿、前后文线索，全部完成后一次回填。初稿较长时用首尾摘录。单段长度偏差过大时重试一次；分段失败或取消不回填半成品。
+- 每段单独调用已配置的模型，长文耗时和请求数会增加。实际篇幅仍受模型、输入框及系统传输能力影响。
+
+Android：点键盘上沿的「三国」，拟稿时可点「取消」。长按浮钮后松开可回退一版。
 
 ## 改写效果一览（真机实测）
 
@@ -44,7 +54,7 @@ flowchart LR
 
 ## 4 步上手
 
-1. **下载安装**：前往 [Releases](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases) 下载 `sanguo-plugin-v2.7-debug.apk` 安装（Android 8.0+，覆盖升级保留配置）。
+1. **下载安装**：前往 [Releases](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases) 下载 `sanguo-plugin-v2.8-debug.apk` 安装（Android 8.0+，覆盖升级保留配置）。
 2. **填写接口**：打开「三国台词插件」，填入你的 API 地址、API Key 和模型名，点 **保存配置**。
 3. **开启两个开关**：
    - 点 **开启「三国」键盘按钮** → 在无障碍设置中启用「三国台词 · 键盘按钮」。
@@ -71,7 +81,7 @@ flowchart LR
 会自动降级为快捷改写面板，或在换词键盘左上角提示切回搜狗；点击「三国」仍可完成改写并写入剪贴板兜底。
 
 **Q：改写时把“我”变成“亮 / 孤 / 俺”了？**  
-v2.7 已明确统一为通用老三国风格并禁用特定人物自称；如使用较小的自定义模型，可酌情更换为 `deepseek-flash` 等指令遵循更强的模型。
+v2.8 已明确统一为通用老三国风格并禁用特定人物自称；如使用较小的自定义模型，可酌情更换为 `deepseek-flash` 等指令遵循更强的模型。
 
 ## 项目结构
 

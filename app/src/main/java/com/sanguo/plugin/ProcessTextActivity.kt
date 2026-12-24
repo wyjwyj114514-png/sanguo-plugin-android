@@ -54,16 +54,19 @@ class ProcessTextActivity : AppCompatActivity() {
     ) {
         loadingDialog = AlertDialog.Builder(this)
             .setMessage("正在改写为三国台词…")
+            .setNegativeButton("取消") { _, _ -> finish() }
             .setCancelable(false)
             .show()
 
+        val owner = "selection:" + (callingPackage ?: packageName)
         executor.execute {
             try {
-                val rewritten = SanguoRewriter.rewrite(apiUrl, apiKey, model, selectedText)
+                val change = SanguoRewriter.prepare(apiUrl, apiKey, model, selectedText, owner)
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
                     loadingDialog?.dismiss()
-                    deliver(rewritten, isReadOnly)
+                    deliver(change.after.text, isReadOnly)
+                    Expansion.accept(change)
                 }
             } catch (e: Exception) {
                 mainHandler.post {

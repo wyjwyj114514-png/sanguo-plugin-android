@@ -2,6 +2,8 @@ package com.sanguo.plugin
 
 internal object SanguoBridge {
     @Volatile var previousImeId: String? = null
-    @Volatile var pendingCommitText: String? = null
+    @Volatile var pending: Expansion.Change? = null
+    @Volatile var pendingUndo = false
+    @Volatile var insertOnly = false
     @Volatile var returnToPrevious: (() -> Boolean)? = null
 }
