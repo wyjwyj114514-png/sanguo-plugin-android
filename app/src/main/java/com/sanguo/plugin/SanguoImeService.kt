@@ -231,7 +231,7 @@ class SanguoImeService : InputMethodService() {
         val chosen = change.after.text
         val current = readInputText()
         if (currentInputEditorInfo?.packageName != change.after.owner || isPasswordField(currentInputEditorInfo)
-            || (!insert && current.trim().replace("\r\n", "\n") != change.before.text)) {
+            || (!insert && !change.matchesInput(current))) {
             toast("输入框或原文已变化，未替换")
             returnToPreviousIme()
             return

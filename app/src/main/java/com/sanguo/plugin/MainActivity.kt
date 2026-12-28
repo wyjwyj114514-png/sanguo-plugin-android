@@ -62,7 +62,7 @@ class MainActivity : AppCompatActivity() {
         addLabel("输入、粘贴或从其他应用分享文字到这里")
         val draft = EditText(this).apply {
             id = R.id.draft
-            hint = "你怎么还没来#委婉些#\n也可只写 #鼓舞队友#，要求仅本次生效"
+            hint = "你怎么还没来#委婉些#\n只写 #写一封劝学信# 可成文，文末追加要求可改稿"
             minLines = 2
             maxLines = 6
             if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {

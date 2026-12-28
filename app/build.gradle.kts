@@ -11,8 +11,8 @@ android {
         applicationId = "com.sanguo.plugin"
         minSdk = 26
         targetSdk = 34
-        versionCode = 18
-        versionName = "3.1.2"
+        versionCode = 19
+        versionName = "3.2"
     }
 
     buildTypes {

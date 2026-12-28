@@ -4,25 +4,29 @@
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white)
-![Release](https://img.shields.io/badge/Release-v3.1.2--preview-91271B)
+![Release](https://img.shields.io/badge/Release-v3.2--preview-91271B)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 **[安装与开启教程](#安装与开启教程)** · [没有按钮或无法改写](#没有按钮或无法改写) · [如何覆盖更新](#如何覆盖更新)
 
-> 已装 v3.0 的用户请先看：[v3.1.2 指令版](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.1.2-preview) 是独立应用，不是 v3.0 的覆盖更新。请保留旧版和数据，不要为了升级先卸载。
+> 已装 v3.0 的用户请先看：[v3.2 指令版](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.2-preview) 是独立应用，不是 v3.0 的覆盖更新。请保留旧版和数据，不要为了升级先卸载。
 
-## 用 `#要求#` 指定这一次怎么写
+## 用 `#要求#` 创作、改稿和扩写
 
-- `快来帮我#语气急切#`：只改写「快来帮我」。要求可放在句首、句中或句尾，也可连写，如 `#委婉些##十字以内#`。
-- `#写一句鼓舞队友的话#`：直接创作台词。两种用法都保持 94 版《三国演义》正剧风格。
-- 用同一行内成对的半角 `#` 标记要求。空标记和落单的 `#` 按正文处理。长文分段时每段都使用本次要求；再次点击扩写时不再附带要求。回退到原稿时保留标记。
+| 想做什么 | 输入或操作 |
+| --- | --- |
+| 情境回复 | `#同学分享自己写的齿轮软件，求排错又自谦机设学得一塌糊涂。替我在群里委婉地捧杀他，五十字以内#` |
+| 直接成文 | `#写一篇八百字的檄文，声讨拖延，首尾呼应#`。也可以只交代对象和目的，让模型选择文体。 |
+| 定向修改 | 在现稿末尾加 `#更含蓄些，最后一句再反转#`，再点「三国」。保留现稿，按新要求改，不默认加长。 |
+| 连续扩写 | 保持生成的正文不变，再点「三国」。延续原意、关系与最新修改，上一轮临时字数限制不再作为目标。 |
+| 普通改写 | 输入白话直接点「三国」，仍走原有改写流程。 |
+
+同一行内用成对的半角 `#` 标记要求，可放在句首、句中或句尾，也可连写如 `#委婉些##十字以内#`。空标记和落单的 `#` 按正文处理。以 94 版《三国演义》为底色，文白与气势随场合而变。只改不发。
 
 ## 连点「三国」写成文章
 
-输入白话，点一次「三国」，等文字替换完成后再点。同一份稿件每次以约 `1.5～2.2` 倍弹性扩写，从高文采、强张力的 94 老三国正剧台词逐步升华为对偶排比工整、起承转合分明的古风雄文。只改不发。首轮原文 `≤ 1200` 字先走改写而非直接扩写；超过 `1200` 字时智能分段改写。
-
-- 仅在运行期间记住最近一份稿件（兼容微信/QQ 换行折叠）。改写的文字与上版不一致或换到另一应用时，按新稿处理。若只处理部分文字，每次需重新选中对应部分。
-- 不设整篇固定字数上限。长文优先按段落→句号→逗号切分，带上初稿、前后文线索与按轮次匹配的 `<94版原剧长篇陈词参考>`，全部完成后一次回填。每一轮必须换新开场句并重组句式，避免照抄上轮开头；每段在拼接前检查句尾、异常字符和提示词残留。检测到异常或篇幅偏离较大时，只重试该段一次；仍失败或取消时保留原稿和回退记录。
+- 仅在运行期间记住最近一份稿件。追加要求时，去掉标记后的正文须与上次生成稿一致；更换输入目标或另改正文会按新稿处理。回退一版时同步恢复写作意图。若只处理选区，每次需重新选中相应文字。
+- 单独输入要求可直接成文。带正文时首轮超过 1200 字分段处理；长文改稿与扩写均衔接前后文，仅末段收束。连续扩写每轮以约 1.5～2.2 倍为目标，检查段尾与提示词残留，异常时重试该段一次；仍失败或取消时保留原稿和回退记录。
 - 截取初稿和相邻段落时保留完整的 UTF-16 字符，避免在切分处截断表情和生僻字。
 - 每段单独调用已配置的模型，长文耗时和请求数会增加。实际篇幅仍受模型、输入框及系统传输能力影响。
 
@@ -30,7 +34,7 @@ Android：点键盘上沿的「三国」，拟稿时可点「取消」。长按�
 
 ## 改写效果一览（v2.9 · 高文采强张力 94 老三国正剧风）
 
-与桌面版 [sanguo-plugin-windows](https://github.com/wyjwyj114514-png/sanguo-plugin-windows) `v1.8` 同步系统提示词、84 集 94 原剧动态语感库（`CorpusBank` Style-RAG）、十二时辰/时长换算与输出清洗：
+与桌面版 [sanguo-plugin-windows](https://github.com/wyjwyj114514-png/sanguo-plugin-windows) `v1.9` 同步系统提示词、84 集 94 原剧动态语感库（`CorpusBank` Style-RAG）、十二时辰/时长换算与输出清洗：
 
 | 日常白话 | 改写后（94 老三国正剧风） |
 | :--- | :--- |
@@ -71,7 +75,7 @@ flowchart LR
 
 ### 1. 安装并试写
 
-1. 在 [v3.1.2 指令版下载页](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.1.2-preview) 展开 **Assets**，点 `sanguo-plugin-v3.1.2-preview.apk`，不要下载 Source code。已装指令版 v3.1 或 v3.1.1，直接选择「更新」，无需卸载。安装后打开「三国台词·指令版」。
+1. 在 [v3.2 指令版下载页](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.2-preview) 展开 **Assets**，点 `sanguo-plugin-v3.2-preview.apk`，不要下载 Source code。已装指令版 v3.1、v3.1.1 或 v3.1.2，直接选择「更新」，无需卸载。安装后打开「三国台词·指令版」。
 2. 填写 API 接口地址、API Key 和模型名称，点 **保存配置**。两版的配置相互独立。只在手机应用内填写，不要把密钥发到 GitHub。
 3. 在应用内测试框输入 `快来帮我#语气急切#`，点 **三国台词化**。下方显示改写结果，说明接口可用。这一步不依赖悬浮钮和换词键盘。
 
@@ -108,7 +112,7 @@ flowchart LR
 | 手机里现在的应用 | 对应包名 | 更新时选哪个 |
 | --- | --- | --- |
 | [三国台词插件 v3.0](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.0) | `com.sanguo.plugin` | 明确标注可覆盖原版的安装包 |
-| 三国台词·指令版 v3.1 / v3.1.1 / v3.1.2 | `com.sanguo.plugin.preview` | 明确标注可覆盖指令版的安装包 |
+| 三国台词·指令版 v3.1 / v3.1.1 / v3.1.2 / v3.2 | `com.sanguo.plugin.preview` | 明确标注可覆盖指令版的安装包 |
 
 直接点开同一系列的新 APK，确认系统提示更新现有应用。若出现第二个图标、签名冲突或要求先卸载，先停止安装，核对下载页。旧版配置不会自动迁移到另一包名。升级后回首页复查两个开关。
 
@@ -165,7 +169,7 @@ gradle assembleDebug --no-daemon
 下载**目标系列上次发布的 APK**，与待发布 APK 一起交给 [检查脚本](tools/check_update.py)（Python 3、JDK、Android SDK Build Tools 34.0.0）。例如检查指令版：
 
 ```powershell
-python tools/check_update.py --build-tools "$env:LOCALAPPDATA\Android\Sdk\build-tools\34.0.0" .\sanguo-plugin-v3.1-preview.apk .\candidate.apk
+python tools/check_update.py --build-tools "$env:LOCALAPPDATA\Android\Sdk\build-tools\34.0.0" .\sanguo-plugin-v3.1.2-preview.apk .\candidate.apk
 if ($LASTEXITCODE -ne 0) { throw "停止发布：安装包未通过覆盖更新检查" }
 ```
 

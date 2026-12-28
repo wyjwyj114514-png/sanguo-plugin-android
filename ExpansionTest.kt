@@ -6,30 +6,64 @@ fun main() {
     val marked = "# 委婉些 #快#十字以内#来"
     val mixed = Expansion.prepare(owner, marked) { system, prompt ->
         check(system != null && "94版" in system && system.endsWith(SanguoRewriter.DIRECTIVE_RULE))
-        check(prompt == "<本次要求>\n委婉些\n十字以内\n</本次要求>\n" + SanguoRewriter.buildUserPrompt("快来"))
+        check(prompt.startsWith("<本次要求>\n委婉些\n十字以内\n</本次要求>") && prompt.endsWith("<原文>\n快来\n</原文>"))
         "<本次要求>委婉些</本次要求>\n望君速来！#十字以内#"
     }
     check(mixed.after.text == "望君速来！" && mixed.after.root == "快来")
     Expansion.accept(mixed)
     check(Expansion.prepare(owner, mixed.after.text, true) { _, _ -> error("network") }.after.text == marked)
     Expansion.prepare(owner, mixed.after.text) { system, prompt ->
-        check(system != null && "委婉些" !in prompt && "十字以内" !in prompt && "<初稿原意>\n快来\n" in prompt)
+        check(system != null && "委婉些" in prompt && "十字以内" !in prompt && "<初稿原意>\n快来\n" in prompt)
         "事已至此，实乃刻不容缓，望君速来相助，莫误大事！"
     }
     val composed = Expansion.prepare(owner, "#鼓舞队友##简短#") { system, prompt ->
         check(system == SanguoRewriter.COMPOSE_PROMPT + "\n" + SanguoRewriter.DIRECTIVE_RULE)
-        check(prompt == "<本次要求>\n鼓舞队友\n简短\n</本次要求>")
+        check(prompt.startsWith("<本次要求>\n鼓舞队友\n简短\n</本次要求>") && "<原文>" !in prompt && "<94版原剧台词语感参考>" in prompt)
         "诸位齐心！\n此战必胜！"
     }
     check(composed.after.root == "诸位齐心！\n此战必胜！")
     Expansion.accept(composed)
     Expansion.prepare(owner, composed.after.text) { _, prompt ->
-        check("鼓舞队友" !in prompt && composed.after.text in prompt)
+        check("鼓舞队友" in prompt && composed.after.text in prompt)
         "诸位同心协力，并肩而战，纵有千难万险，又何足惧哉！此战必胜！"
     }
+    val gear = "#同学说“做了一个直观显示齿轮的软件，有需要的同学可自取（顺便排排错，本人的机设实在学的一塌糊涂）”并且发出来了；委婉地捧杀他，五十字以内#"
+    val firstReply = Expansion.prepare(owner, gear) { system, prompt ->
+        check(system != null && "引语" in system && "捧杀" in system && "五十字以内" in prompt)
+        "足下把可为人师，误写成了一塌糊涂。"
+    }
+    Expansion.accept(firstReply)
+    val edit = Expansion.prepare(owner, firstReply.after.text + "#更含蓄，30字以内#") { system, prompt ->
+        check(system != null && "定向修改" in system && "齿轮" in prompt && "五十字" !in prompt)
+        check("更含蓄，30字以内" in prompt && firstReply.after.text in prompt && "<待扩写正文>" !in prompt)
+        "<写作意图>不应回显</写作意图>才读自谦之语，便知错在何处。"
+    }
+    check(edit.before == firstReply.after && edit.after.round == 2 && "回显" !in edit.after.text)
+    check(edit.matchesInput(firstReply.after.text + "#更含蓄，30字以内#"))
+    check(!edit.matchesInput(firstReply.after.text) && !edit.matchesInput(edit.source + "改动"))
+    println("PASS: IME marked source accepted, stale write blocked, undo target independent")
+    Expansion.accept(edit)
+    Expansion.prepare(owner, edit.after.text) { _, prompt ->
+        check("齿轮" in prompt && "捧杀" in prompt && "更含蓄" in prompt && "30字" !in prompt && "五十字" !in prompt)
+        "软件尚未打开，在下已寻得一错：足下将可为人师，误写作一塌糊涂。"
+    }
+    Expansion.prepare("other", edit.after.text + "#写成信#") { _, prompt ->
+        check("<写作意图>" !in prompt)
+        "见字如晤。"
+    }
+    val reverted = Expansion.prepare(owner, edit.after.text, true) { _, _ -> error("network") }
+    check(reverted.after == firstReply.after && "更含蓄" !in reverted.after.intent)
+    Expansion.accept(reverted)
+    val essay = Expansion.prepare(owner, "#写一篇八百字的檄文，声讨拖延#") { system, prompt ->
+        check(system != null && "文体" in system && "完整成篇" in system && "八百字" in prompt)
+        "诸君听之。\n\n今日事，今日毕！"
+    }
+    check("\n\n" in essay.after.text && "八百字" !in essay.after.intent && "檄文" in essay.after.intent)
+    println("PASS: gear reply, targeted edit, retained intent, size expiry, isolation, undo, article")
     var markedChunks = 0
     Expansion.prepare(owner, "甲".repeat(899) + "#悲壮#" + "乙".repeat(302)) { _, prompt ->
         markedChunks++
+        check(if (markedChunks == 1) "<下文预告>" in prompt else "<前文衔接>" in prompt)
         check(prompt.startsWith("<本次要求>\n悲壮\n</本次要求>") && "#悲壮#" !in prompt)
         "壮哉！"
     }
