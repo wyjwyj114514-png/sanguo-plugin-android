@@ -3,6 +3,45 @@ package com.sanguo.plugin
 fun main() {
     val owner = "editor"
 
+    val marked = "# 委婉些 #快#十字以内#来"
+    val mixed = Expansion.prepare(owner, marked) { system, prompt ->
+        check(system != null && "94版" in system && system.endsWith(SanguoRewriter.DIRECTIVE_RULE))
+        check(prompt == "<本次要求>\n委婉些\n十字以内\n</本次要求>\n" + SanguoRewriter.buildUserPrompt("快来"))
+        "<本次要求>委婉些</本次要求>\n望君速来！#十字以内#"
+    }
+    check(mixed.after.text == "望君速来！" && mixed.after.root == "快来")
+    Expansion.accept(mixed)
+    check(Expansion.prepare(owner, mixed.after.text, true) { _, _ -> error("network") }.after.text == marked)
+    Expansion.prepare(owner, mixed.after.text) { system, prompt ->
+        check(system != null && "委婉些" !in prompt && "十字以内" !in prompt && "<初稿原意>\n快来\n" in prompt)
+        "事已至此，实乃刻不容缓，望君速来相助，莫误大事！"
+    }
+    val composed = Expansion.prepare(owner, "#鼓舞队友##简短#") { system, prompt ->
+        check(system == SanguoRewriter.COMPOSE_PROMPT + "\n" + SanguoRewriter.DIRECTIVE_RULE)
+        check(prompt == "<本次要求>\n鼓舞队友\n简短\n</本次要求>")
+        "诸位齐心！\n此战必胜！"
+    }
+    check(composed.after.root == "诸位齐心！\n此战必胜！")
+    Expansion.accept(composed)
+    Expansion.prepare(owner, composed.after.text) { _, prompt ->
+        check("鼓舞队友" !in prompt && composed.after.text in prompt)
+        "诸位同心协力，并肩而战，纵有千难万险，又何足惧哉！此战必胜！"
+    }
+    var markedChunks = 0
+    Expansion.prepare(owner, "甲".repeat(899) + "#悲壮#" + "乙".repeat(302)) { _, prompt ->
+        markedChunks++
+        check(prompt.startsWith("<本次要求>\n悲壮\n</本次要求>") && "#悲壮#" !in prompt)
+        "壮哉！"
+    }
+    check(markedChunks == 2)
+    for (input in listOf("C#", "##", "甲#  #乙", "【不要改】[普通]", "#甲\n乙#")) {
+        Expansion.prepare(owner, input) { system, prompt ->
+            check(system == null && prompt == input)
+            "善！"
+        }
+    }
+    println("PASS: mixed, pure composition, 94 style, echo, expiry, undo, long chunks, literal markers")
+
     // Verify round-1 long input <= 1200 stays single rewrite.
     var longR1Calls = 0
     val longOrig = "文".repeat(260)

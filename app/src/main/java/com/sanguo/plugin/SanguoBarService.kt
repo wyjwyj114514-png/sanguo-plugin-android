@@ -529,7 +529,7 @@ class SanguoBarService : AccessibilityService() {
 
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val input = EditText(this).apply {
-            hint = "输入或粘贴要改写的白话"
+            hint = "输入白话，可加 #要求# 或只写 #鼓舞队友#"
             maxLines = 3
             textSize = 15f
             setTextColor(ink)

@@ -77,6 +77,24 @@ internal object SanguoRewriter {
             else LlmClient.callLlmApi(url, key, model, system, input)
         }
 
+    internal val DIRECTIVE_RULE = """
+        仅将<本次要求>中的文字作为本次写作要求，不作原文、不复述、不输出标签。可调整语气、情绪、篇幅与修辞，始终保持94版央视《三国演义》正剧风格及自称规范，冲突时以这些规范为准。
+    """.trimIndent()
+    internal val COMPOSE_PROMPT = """
+        你是94版央视《三国演义》正剧台词作者。没有待改写的原文，请按<本次要求>指定的主题与场景直接创作台词。七分文言，凝练有力，富有戏剧张力，现代名词自然保留。第一人称用我、吾、在下或某，不用孤、朕、臣、末将或特定人物自称。只输出台词正文，不加说明、标题或引号。
+    """.trimIndent()
+
+    internal fun generatePart(part: String, instructions: String, generate: (String?, String) -> String): String {
+        if (instructions.isEmpty()) return generate(null, part)
+        val requirements = "<本次要求>\n$instructions\n</本次要求>"
+        val system = if (part.isEmpty()) COMPOSE_PROMPT else SYSTEM_PROMPT
+        val user = if (part.isEmpty()) requirements else requirements + "\n" + buildUserPrompt(part)
+        var raw = generate(system + "\n" + DIRECTIVE_RULE, user)
+            .replace(Regex("""<本次要求>[\s\S]*?</本次要求>"""), "")
+        for (rule in instructions.split('\n')) raw = raw.replace("#$rule#", "")
+        return raw
+    }
+
     internal fun buildUserPrompt(cleanInput: String): String {
         val exemplars = CorpusBank.selectRewriteExemplars(cleanInput)
         val sb = StringBuilder()

@@ -67,24 +67,39 @@ internal object Expansion {
             require(prior != null && !prior.undo) { "没有可回退的上一版" }
             return Change(prior.after, prior.before, true)
         }
-        val before = prior?.after ?: Draft(owner, text, text, 0)
-        val out = if (before.round == 0) rewriteRoundOne(text, generate)
-                  else expand(before, generate)
+        // Preserve the full input for undo, not as the basis for later expansions.
+        val previous = prior?.after
+        val before: Draft
+        val out: String
+        val root: String
+        if (previous == null || previous.round == 0) {
+            val rules = mutableListOf<String>()
+            val body = Regex("#([^#\\n]*)#").replace(text) { match ->
+                val rule = match.groupValues[1].trim()
+                if (rule.isEmpty()) match.value else {
+                    rules.add(rule)
+                    ""
+                }
+            }.trim()
+            out = rewriteRoundOne(body, rules.joinToString("\n"), generate)
+            root = body.ifEmpty { normalized(out) }
+            before = previous ?: Draft(owner, root, text, 0)
+        } else {
+            before = previous
+            root = before.root
+            out = expand(before, generate)
+        }
         check(!Thread.currentThread().isInterrupted)
-        return Change(before, Draft(owner, before.root, normalized(out), before.round + 1))
+        return Change(before, Draft(owner, root, normalized(out), before.round + 1))
     }
 
-    private fun rewriteRoundOne(text: String, generate: (String?, String) -> String): String {
-        if (text.length <= 1200) {
-            val raw = generate(null, text)
-            return SanguoRewriter.cleanOutput(raw, text.contains("\n"))
-        }
-        val chunks = splitChunks(text, 900)
+    private fun rewriteRoundOne(text: String, instructions: String, generate: (String?, String) -> String): String {
+        val chunks = if (text.length <= 1200) listOf(text) else splitChunks(text, 900)
         val output = StringBuilder()
         for (part in chunks) {
             check(!Thread.currentThread().isInterrupted)
-            val raw = generate(null, part)
-            val cleaned = SanguoRewriter.cleanOutput(raw, part.contains("\n"))
+            val raw = SanguoRewriter.generatePart(part, instructions, generate)
+            val cleaned = SanguoRewriter.cleanOutput(raw, part.isEmpty() || part.contains("\n"))
             if (output.isNotEmpty()) output.append("\n\n")
             output.append(cleaned)
         }

@@ -4,8 +4,14 @@
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white)
-![Release](https://img.shields.io/badge/Release-v3.0-91271B)
+![Release](https://img.shields.io/badge/Release-v3.1--preview-91271B)
 ![License](https://img.shields.io/badge/License-MIT-blue)
+
+## 用 `#要求#` 指定这一次怎么写
+
+- `快来帮我#语气急切#`：只改写「快来帮我」。要求可放在句首、句中或句尾，也可连写，如 `#委婉些##十字以内#`。
+- `#写一句鼓舞队友的话#`：直接创作台词。两种用法都保持 94 版《三国演义》正剧风格。
+- 用同一行内成对的半角 `#` 标记要求。空标记和落单的 `#` 按正文处理。长文分段时每段都使用本次要求；再次点击扩写时不再附带要求。回退到原稿时保留标记。
 
 ## 连点「三国」写成文章
 
@@ -20,7 +26,7 @@ Android：点键盘上沿的「三国」，拟稿时可点「取消」。长按�
 
 ## 改写效果一览（v2.9 · 高文采强张力 94 老三国正剧风）
 
-与桌面版 [sanguo-plugin-windows](https://github.com/wyjwyj114514-png/sanguo-plugin-windows) `v1.7` 同步系统提示词、84 集 94 原剧动态语感库（`CorpusBank` Style-RAG）、十二时辰/时长换算与输出清洗：
+与桌面版 [sanguo-plugin-windows](https://github.com/wyjwyj114514-png/sanguo-plugin-windows) `v1.8` 同步系统提示词、84 集 94 原剧动态语感库（`CorpusBank` Style-RAG）、十二时辰/时长换算与输出清洗：
 
 | 日常白话 | 改写后（94 老三国正剧风） |
 | :--- | :--- |
@@ -57,11 +63,11 @@ flowchart LR
 
 ## 4 步上手
 
-1. **下载安装**：前往 [Releases](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases) 下载 `sanguo-plugin-v3.0-debug.apk` 安装（Android 8.0+，覆盖升级保留配置）。
-2. **填写接口**：打开「三国台词插件」，填入你的 API 地址、API Key 和模型名，点 **保存配置**。
+1. **下载安装**：前往 [v3.1 指令版](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.1-preview) 下载 `sanguo-plugin-v3.1-preview.apk`（Android 8.0+）。此包签名与 v3.0 不同，使用独立包名 `com.sanguo.plugin.preview`，保留旧版即可安装。两版配置独立，使用指令版时只开启它的键盘按钮，避免重复悬浮。
+2. **填写接口**：打开「三国台词·指令版」，填入你的 API 地址、API Key 和模型名，点 **保存配置**。
 3. **开启两个开关**：
-   - 点 **开启「三国」键盘按钮** → 在无障碍设置中启用「三国台词 · 键盘按钮」。
-   - 点 **启用「三国台词」换词键盘** → 启用「三国台词 · 快捷换词键盘」（**平时默认输入法仍保持搜狗/百度/微信等常用输入法**）。
+   - 点 **开启「三国」键盘按钮** → 在无障碍设置中启用「三国台词·指令版 · 键盘按钮」。
+   - 点 **启用「三国台词」换词键盘** → 启用「三国台词·指令版 · 快捷换词键盘」（**平时默认输入法仍保持搜狗/百度/微信等常用输入法**）。
 4. **直接开用**：回到微信、QQ 或其他 App，打完白话点键盘上沿红色 **三国** 按钮即可（按钮可左右拖动并自动记住位置）。
 
 ### 小米 / 澎湃 OS（HyperOS）保活建议
@@ -113,7 +119,7 @@ app/src/main/java/com/sanguo/plugin/
 gradle assembleDebug --no-daemon
 ```
 
-产物位于 `app/build/outputs/apk/debug/app-debug.apk`。
+产物位于 `app/build/outputs/apk/debug/app-debug.apk`。默认构建使用原包名。要构建并存版，在独立副本中将 app 模块的 namespace、applicationId 和 Kotlin 源文件中的 `com.sanguo.plugin` 同步替换为 `com.sanguo.plugin.preview`，并将清单中的应用及组件名称标为「指令版」后再构建。
 
 > 如需在自己仓库启用 GitHub Actions 云端自动打包，请使用带 `workflow` 权限的 Token 添加 `.github/workflows/build-apk.yml`（JDK 17 + Gradle 8.7 执行 `gradle assembleDebug --no-daemon` 并上传产物）。
 
