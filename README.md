@@ -1,11 +1,15 @@
 # 三国台词插件（Android）
 
-把微信、QQ 里的日常白话，一键改成 **94 版央视《三国演义》** 的通用台词风格——点一下键盘上沿的 **三国** 按钮，不到 1 秒原地替换，不复制、不粘贴、不代发。
+在微信、QQ 等应用中写好白话，点键盘上沿的 **三国**，把草稿改成 **94 版央视《三国演义》** 风格的台词。只改草稿，不自动发送。
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white)
 ![Release](https://img.shields.io/badge/Release-v3.1--preview-91271B)
 ![License](https://img.shields.io/badge/License-MIT-blue)
+
+**[安装与开启教程](#安装与开启教程)** · [没有按钮或无法改写](#没有按钮或无法改写) · [如何覆盖更新](#如何覆盖更新)
+
+> 已装 v3.0 的用户请先看：[v3.1 指令版](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.1-preview) 是独立应用，不是 v3.0 的覆盖更新。请保留旧版和数据，不要为了升级先卸载。
 
 ## 用 `#要求#` 指定这一次怎么写
 
@@ -61,19 +65,52 @@ flowchart LR
 - 零第三方输入法修改，零系统无障碍类名伪装。
 - `SanguoBarService` 与 `SanguoImeService` 均使用 Android 官方公开接口协同工作。
 
-## 4 步上手
+## 安装与开启教程
 
-1. **下载安装**：前往 [v3.1 指令版](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.1-preview) 下载 `sanguo-plugin-v3.1-preview.apk`（Android 8.0+）。此包签名与 v3.0 不同，使用独立包名 `com.sanguo.plugin.preview`，保留旧版即可安装。两版配置独立，使用指令版时只开启它的键盘按钮，避免重复悬浮。
-2. **填写接口**：打开「三国台词·指令版」，填入你的 API 地址、API Key 和模型名，点 **保存配置**。
-3. **开启两个开关**：
-   - 点 **开启「三国」键盘按钮** → 在无障碍设置中启用「三国台词·指令版 · 键盘按钮」。
-   - 点 **启用「三国台词」换词键盘** → 启用「三国台词·指令版 · 快捷换词键盘」（**平时默认输入法仍保持搜狗/百度/微信等常用输入法**）。
-4. **直接开用**：回到微信、QQ 或其他 App，打完白话点键盘上沿红色 **三国** 按钮即可（按钮可左右拖动并自动记住位置）。
+第一次用，建议先在应用内试写，再开键盘上的按钮。**想保留搜狗、百度或微信输入法，照常把它设为默认即可。**
 
-### 小米 / 澎湃 OS（HyperOS）保活建议
+### 1. 安装并试写
 
-- 若无障碍开关显示灰置或受限：进入「应用信息 → 右上角菜单 → 允许受限设置」。
-- 在多任务界面将「三国台词插件」**下拉加锁**，并将省电策略设为 **无限制**，防止上滑一键清后台杀掉服务。
+1. 在 [v3.1 指令版下载页](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.1-preview) 展开 **Assets**，点 `sanguo-plugin-v3.1-preview.apk`，不要下载 Source code。已安装就直接打开「三国台词·指令版」。
+2. 填写 API 接口地址、API Key 和模型名称，点 **保存配置**。两版的配置相互独立。只在手机应用内填写，不要把密钥发到 GitHub。
+3. 在应用内测试框输入 `快来帮我#语气急切#`，点 **三国台词化**。下方显示改写结果，说明接口可用。这一步不依赖悬浮钮和换词键盘。
+
+### 2. 打开键盘上沿的「三国」按钮
+
+在应用首页点 **开启「三国」键盘按钮**，进入系统无障碍设置。无障碍服务用于定位输入框、读取和替换草稿，请在系统页面自行确认。
+
+**小米 / Redmi 澎湃 OS 3**（Redmi K70 上的路径）：
+
+1. 在 **辅助功能 → 通用** 下向下滑动，点 **已下载的应用**。
+2. 选 **三国台词·指令版 · 键盘按钮**，打开顶部的 **使用“三国台词·指令版 · 键盘按钮”**，按系统提示确认。下方的「快捷方式」不是服务开关，不用开。
+3. 返回插件，按钮应变为 **键盘按钮已开启 · 管理**。其他品牌可在无障碍设置里查找「已安装的服务」或「已下载的应用」。
+
+### 3. 启用换词键盘，不切换默认输入法
+
+1. 回到插件，点 **启用「三国台词」换词键盘**。在系统输入法管理列表里打开 **三国台词·指令版 · 快捷换词键盘**，按提示确认。
+2. 回到插件，检查是否显示 **换词键盘已启用 · 管理**。它用于在部分聊天框中回填文字，不必选作日常键盘。
+3. 在微信或 QQ 的普通聊天输入框打出 `快来帮我#语气急切#`，保持软键盘展开，点键盘上沿的 **三国**。看草稿是否替换即可，不用发送。长按按钮再松开可回退一版。
+
+使用 v3.0 时，找名称中**没有「指令版」**的对应服务，用普通白话测试。两版并存时，只开启要用的那一版的服务。
+
+## 没有按钮或无法改写
+
+| 现象 | 先检查什么 |
+| --- | --- |
+| 应用内「三国台词化」也失败 | 查看报错，核对接口地址、模型名称、密钥和网络。先解决应用内调用，再排查键盘。 |
+| 打开了快捷方式，却看不到「三国」 | 回到步骤 2，确认顶部的「使用」开关已开。先用普通聊天框和展开的软键盘测试，密码框不会显示按钮。 |
+| 系统提示「受限制的设置」 | 若信任应用来源，按 [Android 官方说明](https://support.google.com/android/answer/12623953?hl=zh-Hans) 在应用信息的「更多」里查找「允许受限制的设置」，再返回步骤 2。部分澎湃 OS 版本没有该菜单，先用应用内「三国台词化」，不必卸载或清除数据。 |
+| 有按钮，但微信里文字没有替换 | 核对步骤 3 的换词键盘与当前应用是否同一版。若弹出快改面板，可在面板里改写后复制回聊天框。 |
+| 刚开时可用，清后台后消失 | 再检查服务状态；小米用户可在最近任务中锁定插件，并在应用信息中检查省电策略。 |
+
+## 如何覆盖更新
+
+| 手机里现在的应用 | 对应包名 | 更新时选哪个 |
+| --- | --- | --- |
+| [三国台词插件 v3.0](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.0) | `com.sanguo.plugin` | 明确标注可覆盖原版的安装包 |
+| 三国台词·指令版 v3.1 | `com.sanguo.plugin.preview` | 明确标注可覆盖指令版的安装包 |
+
+直接点开同一系列的新 APK，确认系统提示更新现有应用。若出现第二个图标、签名冲突或要求先卸载，先停止安装，核对下载页。旧版配置不会自动迁移到另一包名。升级后回首页复查两个开关。
 
 ## 隐私与安全
 
@@ -121,7 +158,18 @@ gradle assembleDebug --no-daemon
 
 产物位于 `app/build/outputs/apk/debug/app-debug.apk`。默认构建使用原包名。要构建并存版，在独立副本中将 app 模块的 namespace、applicationId 和 Kotlin 源文件中的 `com.sanguo.plugin` 同步替换为 `com.sanguo.plugin.preview`，并将清单中的应用及组件名称标为「指令版」后再构建。
 
-> 如需在自己仓库启用 GitHub Actions 云端自动打包，请使用带 `workflow` 权限的 Token 添加 `.github/workflows/build-apk.yml`（JDK 17 + Gradle 8.7 执行 `gradle assembleDebug --no-daemon` 并上传产物）。
+### 发布前检查覆盖兼容性
+
+每个系列固定包名和签名证书，逐版增加 `versionCode`。普通 Debug 构建成功不代表能覆盖 GitHub 已发布的版本。使用原签名环境构建，勿将私钥、口令或签名文件提交到仓库。
+
+下载**目标系列上次发布的 APK**，与待发布 APK 一起交给 [检查脚本](tools/check_update.py)（Python 3、JDK、Android SDK Build Tools 34.0.0）。例如检查指令版：
+
+```powershell
+python tools/check_update.py --build-tools "$env:LOCALAPPDATA\Android\Sdk\build-tools\34.0.0" .\sanguo-plugin-v3.1-preview.apk .\candidate.apk
+if ($LASTEXITCODE -ne 0) { throw "停止发布：安装包未通过覆盖更新检查" }
+```
+
+脚本只验证公开的 APK，不执行签名、安装或上传。它会核验两个 APK 的签名、已发布证书指纹、包名及版本号。出现 `BLOCKED` 时停止发布；通过后，仍需在装有上一版的测试设备上确认覆盖安装、配置保留及两个服务的状态。相关说明：[Android 应用签名](https://developer.android.com/studio/publish/app-signing) · [版本管理](https://developer.android.com/studio/publish/versioning)。
 
 ## 开源协议
 
