@@ -16,7 +16,7 @@ import android.view.View
  * 与 Windows 端 FloatingButtonForm 同一套配色与版式。
  */
 class SealButtonView(context: Context) : View(context) {
-    private val density = resources.displayMetrics.density
+    private val density = resources.displayMetrics.density * (WIDTH_DP / 72f)
     private fun dp(v: Float) = v * density
 
     val padH = dp(4f)
@@ -171,8 +171,8 @@ class SealButtonView(context: Context) : View(context) {
     companion object {
         const val IDLE_LABEL = "三國"
         const val UNDO_LABEL = "回退"
-        const val WIDTH_DP = 72
-        const val HEIGHT_DP = 42
+        const val WIDTH_DP = 60
+        const val HEIGHT_DP = 35
         val LACQUER = Color.rgb(145, 39, 27)
         private val LACQUER_TOP = Color.rgb(182, 56, 38)
         private val LACQUER_BOTTOM = Color.rgb(118, 28, 18)

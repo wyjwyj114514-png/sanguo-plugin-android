@@ -4,12 +4,12 @@
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white)
-![Release](https://img.shields.io/badge/Release-v3.1--preview-91271B)
+![Release](https://img.shields.io/badge/Release-v3.1.2--preview-91271B)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 **[安装与开启教程](#安装与开启教程)** · [没有按钮或无法改写](#没有按钮或无法改写) · [如何覆盖更新](#如何覆盖更新)
 
-> 已装 v3.0 的用户请先看：[v3.1 指令版](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.1-preview) 是独立应用，不是 v3.0 的覆盖更新。请保留旧版和数据，不要为了升级先卸载。
+> 已装 v3.0 的用户请先看：[v3.1.2 指令版](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.1.2-preview) 是独立应用，不是 v3.0 的覆盖更新。请保留旧版和数据，不要为了升级先卸载。
 
 ## 用 `#要求#` 指定这一次怎么写
 
@@ -71,7 +71,7 @@ flowchart LR
 
 ### 1. 安装并试写
 
-1. 在 [v3.1 指令版下载页](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.1-preview) 展开 **Assets**，点 `sanguo-plugin-v3.1-preview.apk`，不要下载 Source code。已安装就直接打开「三国台词·指令版」。
+1. 在 [v3.1.2 指令版下载页](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.1.2-preview) 展开 **Assets**，点 `sanguo-plugin-v3.1.2-preview.apk`，不要下载 Source code。已装指令版 v3.1 或 v3.1.1，直接选择「更新」，无需卸载。安装后打开「三国台词·指令版」。
 2. 填写 API 接口地址、API Key 和模型名称，点 **保存配置**。两版的配置相互独立。只在手机应用内填写，不要把密钥发到 GitHub。
 3. 在应用内测试框输入 `快来帮我#语气急切#`，点 **三国台词化**。下方显示改写结果，说明接口可用。这一步不依赖悬浮钮和换词键盘。
 
@@ -108,7 +108,7 @@ flowchart LR
 | 手机里现在的应用 | 对应包名 | 更新时选哪个 |
 | --- | --- | --- |
 | [三国台词插件 v3.0](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.0) | `com.sanguo.plugin` | 明确标注可覆盖原版的安装包 |
-| 三国台词·指令版 v3.1 | `com.sanguo.plugin.preview` | 明确标注可覆盖指令版的安装包 |
+| 三国台词·指令版 v3.1 / v3.1.1 / v3.1.2 | `com.sanguo.plugin.preview` | 明确标注可覆盖指令版的安装包 |
 
 直接点开同一系列的新 APK，确认系统提示更新现有应用。若出现第二个图标、签名冲突或要求先卸载，先停止安装，核对下载页。旧版配置不会自动迁移到另一包名。升级后回首页复查两个开关。
 

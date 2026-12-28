@@ -211,13 +211,13 @@ class SanguoBarService : AccessibilityService() {
                 ime = bounds
                 lastIme = Rect(bounds)
                 shownIme = Rect(bounds)
-                val v = overlay
+                val v = overlay as? SealButtonView
                 val params = v?.layoutParams as? WindowManager.LayoutParams
                 if (v != null && params != null && v.isAttachedToWindow) {
                     val width = dp(SealButtonView.WIDTH_DP)
                     val range = (bounds.width() - width).coerceAtLeast(1)
                     params.x = bounds.left + (range * prefs.getFloat("bar_x", 0.72f)).toInt()
-                    params.y = bounds.top
+                    params.y = buttonTop(bounds, v)
                     runCatching { wm.updateViewLayout(v, params) }
                 }
             }
@@ -300,6 +300,11 @@ class SanguoBarService : AccessibilityService() {
         setPadding(dp(12), dp(8), dp(12), dp(8))
     }
 
+    // On K70, the IME divider is one pixel below the accessibility bounds.
+    // Align the painted gold edge, not the transparent window margin.
+    private fun buttonTop(anchor: Rect, button: SealButtonView) =
+        (anchor.top + 1 - (button.padTop + 0.5f).toInt()).coerceAtLeast(0)
+
     private fun showButton() {
         panelShowing = false
         buttonShowing = true
@@ -367,7 +372,7 @@ class SanguoBarService : AccessibilityService() {
             }
             true
         }
-        attach(button, width, dp(SealButtonView.HEIGHT_DP), left, anchor.top, focusable = false)
+        attach(button, width, dp(SealButtonView.HEIGHT_DP), left, buttonTop(anchor, button), focusable = false)
     }
 
     // Refresh the active field at user gesture time. No text is read on keystrokes.
