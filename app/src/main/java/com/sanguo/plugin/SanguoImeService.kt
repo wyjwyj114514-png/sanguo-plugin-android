@@ -87,9 +87,11 @@ class SanguoImeService : InputMethodService() {
         cancelTask()
         val pending = SanguoBridge.pending
         val undo = SanguoBridge.pendingUndo
+        val redo = SanguoBridge.pendingRedo
         val insert = SanguoBridge.insertOnly
         SanguoBridge.pending = null
         SanguoBridge.pendingUndo = false
+        SanguoBridge.pendingRedo = false
         if (isPasswordField(info)) {
             setStatus("密码框不支持改写，请切回搜狗", "")
             return
@@ -100,7 +102,7 @@ class SanguoImeService : InputMethodService() {
             ui.postDelayed({ if (id == generation) replaceInputText(pending, insert) }, 60)
             return
         }
-        loadAndRewrite(undo)
+        loadAndRewrite(undo, redo)
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -171,28 +173,33 @@ class SanguoImeService : InputMethodService() {
         return before + selected + after
     }
 
-    private fun loadAndRewrite(undo: Boolean = false) {
+    private fun loadAndRewrite(undo: Boolean = false, redo: Boolean = false) {
         cancelTask()
         val original = readInputText().trim()
         if (original.isEmpty()) {
             setStatus("输入框为空 · 切回打字或用剪贴板", "剪贴板改写")
             return
         }
-        rewriteAndCommit(original, undo)
+        rewriteAndCommit(original, undo, redo)
     }
 
-    private fun rewriteAndCommit(original: String, undo: Boolean = false, insert: Boolean = false) {
+    private fun rewriteAndCommit(original: String, undo: Boolean = false, redo: Boolean = false, insert: Boolean = false) {
         val owner = currentInputEditorInfo?.packageName ?: return
         cancelTask()
         val key = prefs.getString(MainActivity.KEY_API_KEY, null).orEmpty().trim()
-        if (key.isEmpty()) {
+        if (!undo && !redo && key.isEmpty()) {
             setStatus("请先在三国台词插件里填写 API Key", "重试")
             return
         }
         val url = prefs.getString(MainActivity.KEY_API_URL, null).orEmpty().trim().ifBlank { DEFAULT_API_URL }
         val model = effectiveModel(url, prefs.getString(MainActivity.KEY_MODEL, null))
         val id = ++generation
-        setStatus("正在改写为三国台词…", "取消")
+        val busyMsg = when {
+            undo -> "回退中…"
+            redo -> "反悔恢复中…"
+            else -> "正在改写为三国台词…"
+        }
+        setStatus(busyMsg, "取消")
         actionBtn?.setOnClickListener {
             if (actionBtn?.text == "取消") {
                 cancelTask()
@@ -203,16 +210,18 @@ class SanguoImeService : InputMethodService() {
         }
 
         task = worker.submit {
-            val result = runCatching { SanguoRewriter.prepare(url, key, model, original, owner, undo) }
+            val result = runCatching { SanguoRewriter.prepare(url, key, model, original, owner, undo, redo) }
             ui.post {
                 if (id != generation) return@post
                 task = null
                 result.fold({ change ->
                     replaceInputText(change, insert)
                 }, { err ->
-                    val reason = if (undo) "没有可回退的上一版" else when (err) {
-                        is java.net.SocketTimeoutException -> "请求超时"
-                        is java.io.IOException -> "网络连接失败"
+                    val reason = when {
+                        undo -> "没有可回退的上一版"
+                        redo -> "没有可反悔的版本"
+                        err is java.net.SocketTimeoutException -> "请求超时"
+                        err is java.io.IOException -> "网络连接失败"
                         else -> Regex("HTTP [0-9]{3}").find(err.message.orEmpty())?.value ?: "改写失败，请重试"
                     }
                     setStatus(reason, "重试")
@@ -252,7 +261,13 @@ class SanguoImeService : InputMethodService() {
         }
         if (!ok) copyText(chosen)
         Expansion.accept(change)
-        toast(if (!ok) "无法直填，已复制到剪贴板" else if (change.undo) "已回退" else "第${change.after.round}轮 · ${chosen.length}字")
+        val msg = when {
+            !ok -> "无法直填，已复制到剪贴板"
+            change.undo -> "已回退上一版"
+            change.redo -> "已反悔恢复（第${change.after.round}轮）"
+            else -> "第${change.after.round}轮 · ${chosen.length}字"
+        }
+        toast(msg)
         val id = generation
         ui.postDelayed({ if (generation == id) returnToPreviousIme() }, 90)
     }

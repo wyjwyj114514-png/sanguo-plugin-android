@@ -71,7 +71,7 @@ class SealButtonView(context: Context) : View(context) {
         setLayerType(LAYER_TYPE_SOFTWARE, null)
         isClickable = true
         isFocusable = false
-        contentDescription = "三国，一键改写为三国台词；长按回退上一版"
+        contentDescription = "三国，一键改写为三国台词；长按弹出回退与反悔菜单"
     }
 
     override fun setPressed(pressed: Boolean) {

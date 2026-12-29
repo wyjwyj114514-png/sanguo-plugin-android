@@ -4,12 +4,23 @@
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white)
-![Release](https://img.shields.io/badge/Release-v3.2--preview-91271B)
+![Release](https://img.shields.io/badge/Release-v3.3-91271B)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 **[安装与开启教程](#安装与开启教程)** · [没有按钮或无法改写](#没有按钮或无法改写) · [如何覆盖更新](#如何覆盖更新)
 
-> 已装 v3.0 的用户请先看：[v3.2 指令版](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.2-preview) 是独立应用，不是 v3.0 的覆盖更新。请保留旧版和数据，不要为了升级先卸载。
+> 已装 v3.0 的用户请先看：[v3.3 指令版](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.3-preview) 是独立应用，不是 v3.0 的覆盖更新。请保留旧版和数据，不要为了升级先卸载。
+
+## 内置一键设置与长按回退/反悔（v3.3）
+
+- **长按弹出「回退上一版 / 反悔恢复」菜单**：长按「三国」悬浮钮直接弹出宣纸风菜单，支持多步回退（最多 20 步）与反悔恢复，不再误触直接覆写。
+- **三层合一权限配置**（首页「一键设置与权限状态」自动检测）：
+  1. **Shizuku / Root 真·一键**：检测 Shizuku 运行与授权或 Root 可用后，直接在应用内执行幂等配置脚本——放行 `ACCESS_RESTRICTED_SETTINGS`、追加开启无障碍服务（不覆盖其他已开服务）、仅 `ime enable` 启用换词键盘（保留搜狗/百度等默认输入法）、加入省电白名单。
+  2. **免工具分步向导**：未装 Shizuku 且无 Root 时，自动识别未完成的权限项（无障碍 → 换词键盘 → 忽略电池优化），依次直跳系统设置页，返回自动检测状态并提示下一步。
+  3. **复制 / 查看 ADB 一键脚本**：自动按当前包名生成跨终端安全的 Base64 `adb shell` 一键命令与可读 Shell 脚本。
+- **7 家常见模型服务商一键预设**：DeepSeek 官方、硅基流动、火山方舟/豆包、智谱 BigModel、通义千问、月之暗面 Kimi、OpenAI 官方，切换预设仅填充地址和模型并保留已有 Key。
+- **双端配置一键互导（`SANGUO1:`）**：导出时可选不含 Key 或含 Key；导入兼容 `SANGUO1:` 配置串与 JSON（含 Windows `config.json` 字段名），未含 Key 时保留本机现有 Key。
+- **一键连通性检测**：发起轻量请求（`max_tokens=16`），返回延迟与回复预览，并对 `401`/`402`/`429`/`404`/超时/DNS/TLS 给出中文诊断。
 
 ## 用 `#要求#` 创作、改稿和扩写
 
@@ -30,7 +41,7 @@
 - 截取初稿和相邻段落时保留完整的 UTF-16 字符，避免在切分处截断表情和生僻字。
 - 每段单独调用已配置的模型，长文耗时和请求数会增加。实际篇幅仍受模型、输入框及系统传输能力影响。
 
-Android：点键盘上沿的「三国」，拟稿时可点「取消」。长按浮钮后松开可回退一版。
+Android：点键盘上沿的「三国」，拟稿时可点「取消」。长按悬浮钮弹出 **回退上一版 / 反悔恢复** 菜单，支持多步回退与反悔。
 
 ## 改写效果一览（v2.9 · 高文采强张力 94 老三国正剧风）
 
@@ -75,7 +86,7 @@ flowchart LR
 
 ### 1. 安装并试写
 
-1. 在 [v3.2 指令版下载页](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.2-preview) 展开 **Assets**，点 `sanguo-plugin-v3.2-preview.apk`，不要下载 Source code。已装指令版 v3.1、v3.1.1 或 v3.1.2，直接选择「更新」，无需卸载。安装后打开「三国台词·指令版」。
+1. 在 [v3.3 指令版下载页](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.3-preview) 展开 **Assets**，点 `sanguo-plugin-v3.3-preview.apk`，不要下载 Source code。已装指令版 v3.1 / v3.1.1 / v3.1.2 / v3.2，直接选择「更新」，无需卸载。安装后打开「三国台词·指令版」。
 2. 填写 API 接口地址、API Key 和模型名称，点 **保存配置**。两版的配置相互独立。只在手机应用内填写，不要把密钥发到 GitHub。
 3. 在应用内测试框输入 `快来帮我#语气急切#`，点 **三国台词化**。下方显示改写结果，说明接口可用。这一步不依赖悬浮钮和换词键盘。
 
@@ -112,7 +123,7 @@ flowchart LR
 | 手机里现在的应用 | 对应包名 | 更新时选哪个 |
 | --- | --- | --- |
 | [三国台词插件 v3.0](https://github.com/wyjwyj114514-png/sanguo-plugin-android/releases/tag/v3.0) | `com.sanguo.plugin` | 明确标注可覆盖原版的安装包 |
-| 三国台词·指令版 v3.1 / v3.1.1 / v3.1.2 / v3.2 | `com.sanguo.plugin.preview` | 明确标注可覆盖指令版的安装包 |
+| 三国台词·指令版 v3.1 / v3.1.1 / v3.1.2 / v3.2 / v3.3 | `com.sanguo.plugin.preview` | 明确标注可覆盖指令版的安装包 |
 
 直接点开同一系列的新 APK，确认系统提示更新现有应用。若出现第二个图标、签名冲突或要求先卸载，先停止安装，核对下载页。旧版配置不会自动迁移到另一包名。升级后回首页复查两个开关。
 
@@ -137,6 +148,10 @@ v2.9 已明确统一为通用 94 版正剧风格并禁用特定人物自称；�
 
 ```text
 app/src/main/java/com/sanguo/plugin/
+├── ConfigTransfer.kt        # 7 家服务商预设与 SANGUO1:/JSON 双端配置互导
+├── SetupScriptBuilder.kt    # 幂等权限配置脚本、无障碍列表合并与 ADB 一键命令
+├── PrivilegedSetupRunner.kt # Shizuku / Root 通道探测与执行器
+├── ShellUserService.kt      # Shizuku UserService 脚本执行服务端
 ├── CorpusBank.kt            # 94 版 84 集原剧高文采强张力语感库（Style-RAG）
 ├── Expansion.kt             # 弹性 1.5~2.2 倍渐进扩写、智能分段与单步回退
 ├── SanguoRewriter.kt        # 统一 94 老三国高文采提示词与多行安全输出清洗

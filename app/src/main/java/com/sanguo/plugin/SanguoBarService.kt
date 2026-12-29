@@ -323,8 +323,10 @@ class SanguoBarService : AccessibilityService() {
         val longPressHint = Runnable {
             if (!moving && button.isAttachedToWindow) {
                 longFired = true
-                button.label = SealButtonView.UNDO_LABEL
+                button.isPressed = false
+                button.label = SealButtonView.IDLE_LABEL
                 button.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                showUndoRedoMenu()
             }
         }
         button.setOnTouchListener { view, event ->
@@ -355,10 +357,11 @@ class SanguoBarService : AccessibilityService() {
                     draggingButton = false
                     view.isPressed = false
                     button.label = SealButtonView.IDLE_LABEL
+                    if (longFired) {
+                        return@setOnTouchListener true
+                    }
                     if (!moving) {
-                        if (longFired || event.eventTime - event.downTime >= android.view.ViewConfiguration.getLongPressTimeout())
-                            triggerRewrite(undo = true)
-                        else view.performClick()
+                        view.performClick()
                     } else {
                         prefs.edit().putFloat("bar_x", (params.x - curAnchor.left).toFloat() / curRange).apply()
                     }
@@ -373,6 +376,41 @@ class SanguoBarService : AccessibilityService() {
             true
         }
         attach(button, width, dp(SealButtonView.HEIGHT_DP), left, buttonTop(anchor, button), focusable = false)
+    }
+
+    private fun showUndoRedoMenu() {
+        val owner = activeAppPackage().ifEmpty { shownPkg }
+        panelShowing = true
+        buttonShowing = false
+        panelOwnerPkg = owner
+        val anchor = anchorRect()
+        val muted = Color.rgb(155, 138, 124)
+        val canUndo = Expansion.canUndo(owner)
+        val canRedo = Expansion.canRedo(owner)
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = shape(ivory)
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }
+        box.addView(label("三國", ink).apply {
+            setPadding(dp(6), dp(8), dp(6), dp(8))
+        })
+        box.addView(label("回退上一版", if (canUndo) red else muted).apply {
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            setOnClickListener { triggerRewrite(undo = true) }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        box.addView(label("反悔恢复", if (canRedo) red else muted).apply {
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            setOnClickListener { triggerRewrite(redo = true) }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        box.addView(label("取消", ink).apply {
+            setPadding(dp(8), dp(8), dp(6), dp(8))
+            setOnClickListener { closePanel() }
+        })
+        val width = (anchor.width() - dp(8)).coerceAtLeast(resources.displayMetrics.widthPixels - dp(8))
+        attach(box, width, -2, anchor.left + dp(4), anchor.top + dp(3), focusable = false)
     }
 
     // Refresh the active field at user gesture time. No text is read on keystrokes.
@@ -403,7 +441,12 @@ class SanguoBarService : AccessibilityService() {
         }
     }
 
-    private fun handoffToSanguoIme(change: Expansion.Change? = null, undo: Boolean = false, insert: Boolean = false): Boolean {
+    private fun handoffToSanguoIme(
+        change: Expansion.Change? = null,
+        undo: Boolean = false,
+        redo: Boolean = false,
+        insert: Boolean = false
+    ): Boolean {
         val prevIme = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
         if (!prevIme.isNullOrEmpty() && !prevIme.startsWith("$packageName/")) {
             SanguoBridge.previousImeId = prevIme
@@ -412,34 +455,43 @@ class SanguoBarService : AccessibilityService() {
         val sanguoImeId = findSanguoImeId() ?: return false
         SanguoBridge.pending = change
         SanguoBridge.pendingUndo = undo
+        SanguoBridge.pendingRedo = redo
         SanguoBridge.insertOnly = insert
         clear()
         val ok = switchToIme(sanguoImeId)
         if (!ok) {
             SanguoBridge.pending = null
             SanguoBridge.pendingUndo = false
+            SanguoBridge.pendingRedo = false
         }
         return ok
     }
 
-    private fun triggerRewrite(undo: Boolean = false) {
+    private fun triggerRewrite(undo: Boolean = false, redo: Boolean = false) {
         val owner = activeAppPackage().ifEmpty { shownPkg }
         val field = currentField()
         val original = field?.text?.toString().orEmpty()
         if (field == null || original.isBlank()) {
             Log.d(TAG, "handoff to SanguoIme pkg=$owner readable=${field != null}")
-            if (handoffToSanguoIme(undo = undo)) return
-            if (undo) { toast("未读到可回退的稿件"); return }
+            if (handoffToSanguoIme(undo = undo, redo = redo)) return
+            if (undo) { toast("未读到可回退的稿件"); closePanel(); return }
+            if (redo) { toast("未读到可反悔的稿件"); closePanel(); return }
             Log.d(TAG, "fallback quickDraftPanel pkg=$owner")
             showQuickDraftPanel(owner)
             return
         }
-        rewriteAndReplace(original, owner, directInsertOnly = false, undo = undo)
+        rewriteAndReplace(original, owner, directInsertOnly = false, undo = undo, redo = redo)
     }
 
-    private fun rewriteAndReplace(original: String, ownerPkg: String, directInsertOnly: Boolean, undo: Boolean = false) {
+    private fun rewriteAndReplace(
+        original: String,
+        ownerPkg: String,
+        directInsertOnly: Boolean,
+        undo: Boolean = false,
+        redo: Boolean = false
+    ) {
         val key = prefs.getString(MainActivity.KEY_API_KEY, null).orEmpty().trim()
-        if (key.isEmpty()) {
+        if (!undo && !redo && key.isEmpty()) {
             toast("请先在三国台词插件里填写 API Key 并保存")
             return
         }
@@ -447,9 +499,14 @@ class SanguoBarService : AccessibilityService() {
         val model = effectiveModel(url, prefs.getString(MainActivity.KEY_MODEL, null))
         val id = ++generation
         panelOwnerPkg = ownerPkg
-        showStatusBar(if (undo) "回退中…" else "正在拟稿，可取消…", ownerPkg, showRetry = false)
+        val busyTitle = when {
+            undo -> "回退中…"
+            redo -> "反悔恢复中…"
+            else -> "正在拟稿，可取消…"
+        }
+        showStatusBar(busyTitle, ownerPkg, showRetry = false)
         task = worker.submit {
-            val result = runCatching { SanguoRewriter.prepare(url, key, model, original, ownerPkg, undo) }
+            val result = runCatching { SanguoRewriter.prepare(url, key, model, original, ownerPkg, undo, redo) }
             ui.post {
                 if (id != generation) return@post
                 task = null
@@ -471,13 +528,15 @@ class SanguoBarService : AccessibilityService() {
                         replace(original, change)
                     }
                 }, { err ->
-                    val reason = if (undo) "没有可回退的上一版" else when (err) {
-                        is java.net.SocketTimeoutException -> "请求超时"
-                        is java.io.IOException -> "网络连接失败"
+                    val reason = when {
+                        undo -> "没有可回退的上一版"
+                        redo -> "没有可反悔的版本"
+                        err is java.net.SocketTimeoutException -> "请求超时"
+                        err is java.io.IOException -> "网络连接失败"
                         else -> Regex("HTTP [0-9]{3}").find(err.message.orEmpty())?.value ?: "改写失败，请重试"
                     }
-                    showStatusBar(reason, ownerPkg, showRetry = true, retryAction = {
-                        rewriteAndReplace(original, ownerPkg, directInsertOnly, undo)
+                    showStatusBar(reason, ownerPkg, showRetry = !undo && !redo, retryAction = {
+                        rewriteAndReplace(original, ownerPkg, directInsertOnly, undo, redo)
                     })
                 })
             }
@@ -610,7 +669,12 @@ class SanguoBarService : AccessibilityService() {
         }
         if (node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
             Expansion.accept(change)
-            toast(if (change.undo) "已回退" else "第${change.after.round}轮 · ${chosen.length}字")
+            val msg = when {
+                change.undo -> "已回退上一版"
+                change.redo -> "已反悔恢复（第${change.after.round}轮）"
+                else -> "第${change.after.round}轮 · ${chosen.length}字"
+            }
+            toast(msg)
             closePanel()
         } else {
             if (!handoffToSanguoIme(change)) {

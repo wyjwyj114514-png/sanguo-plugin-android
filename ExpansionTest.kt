@@ -189,4 +189,54 @@ fun main() {
     check(runCatching { step(undo.after.text) }.isFailure)
     Thread.interrupted()
     println("PASS: CorpusBank, cleanOutput, round-1 long, expand, multiline, chunk failure, undo, reset, isolation, retry, cancellation")
+
+    // Multi-step undo and redo ("回退 + 反悔") with branch discard and owner isolation
+    val hOwner = "hist-editor"
+    val h1 = Expansion.prepare(hOwner, "原句") { _, _ -> "第一版。" }
+    Expansion.accept(h1)
+    val h2 = Expansion.prepare(hOwner, "第一版。") { _, _ -> "第一版，再添半句以增其势也。" }
+    Expansion.accept(h2)
+    val h3 = Expansion.prepare(hOwner, "第一版，再添半句以增其势也。") { _, _ -> "第一版，再添半句以增其势也。复补数语，首尾呼应，气势益壮！" }
+    Expansion.accept(h3)
+    check(Expansion.canUndo(hOwner) && !Expansion.canRedo(hOwner))
+    check(!Expansion.canUndo("other-owner") && !Expansion.canRedo("other-owner"))
+
+    val u1 = Expansion.prepare(hOwner, h3.after.text, undo = true) { _, _ -> error("net") }
+    check(u1.undo && !u1.redo && u1.after == h2.after)
+    Expansion.accept(u1)
+    check(Expansion.canUndo(hOwner) && Expansion.canRedo(hOwner))
+
+    val u2 = Expansion.prepare(hOwner, h2.after.text, undo = true) { _, _ -> error("net") }
+    check(u2.after == h1.after)
+    Expansion.accept(u2)
+
+    val u3 = Expansion.prepare(hOwner, h1.after.text, undo = true) { _, _ -> error("net") }
+    check(u3.after.text == "原句" && u3.after.round == 0)
+    Expansion.accept(u3)
+    check(!Expansion.canUndo(hOwner) && Expansion.canRedo(hOwner))
+    val overUndo = runCatching { Expansion.prepare(hOwner, "原句", undo = true) { _, _ -> error("net") } }
+    check(overUndo.isFailure && "没有可回退的上一版" in overUndo.exceptionOrNull()?.message.orEmpty())
+
+    // Redo forward step by step
+    val r1 = Expansion.prepare(hOwner, "原句", redo = true) { _, _ -> error("net") }
+    check(r1.redo && !r1.undo && r1.after == h1.after)
+    Expansion.accept(r1)
+    val r2 = Expansion.prepare(hOwner, h1.after.text, redo = true) { _, _ -> error("net") }
+    check(r2.after == h2.after)
+    Expansion.accept(r2)
+    val r3 = Expansion.prepare(hOwner, h2.after.text, redo = true) { _, _ -> error("net") }
+    check(r3.after == h3.after)
+    Expansion.accept(r3)
+    check(Expansion.canUndo(hOwner) && !Expansion.canRedo(hOwner))
+    val overRedo = runCatching { Expansion.prepare(hOwner, h3.after.text, redo = true) { _, _ -> error("net") } }
+    check(overRedo.isFailure && "没有可反悔的版本" in overRedo.exceptionOrNull()?.message.orEmpty())
+
+    // Undo once then make a new edit -> redo tail discarded
+    val uBack = Expansion.prepare(hOwner, h3.after.text, undo = true) { _, _ -> error("net") }
+    Expansion.accept(uBack)
+    check(Expansion.canRedo(hOwner))
+    val branch = Expansion.prepare(hOwner, h2.after.text) { _, _ -> "第一版，另辟新径，辞意迥然不同，颇具金殿论辩之风！" }
+    Expansion.accept(branch)
+    check(Expansion.canUndo(hOwner) && !Expansion.canRedo(hOwner))
+    println("PASS: multi-step undo/redo (回退/反悔), boundary errors, branch discard, owner isolation")
 }

@@ -15,13 +15,74 @@ internal object Expansion {
     private val tokenTail = Regex("""(?<![A-Za-z0-9_])[A-Za-z0-9_]{3,}\z|[#$%&@^~=+*/\\|￥＃＠]{2,}\z""")
 
     data class Draft(val owner: String, val root: String, val text: String, val round: Int, val intent: String = "")
-    // IME must compare the marked input; undo restores the last accepted, unmarked draft.
-    data class Change(val before: Draft, val after: Draft, val undo: Boolean = false, val source: String = before.text) {
+    // IME must compare the marked input; undo/redo move across the accepted history stack.
+    data class Change(
+        val before: Draft,
+        val after: Draft,
+        val undo: Boolean = false,
+        val source: String = before.text,
+        val redo: Boolean = false
+    ) {
         fun matchesInput(current: String) = normalized(current) == source
     }
-    @Volatile private var last: Change? = null
 
-    fun accept(change: Change) { last = change }
+    private const val MAX_HISTORY = 20
+    private val history = ArrayList<Draft>()
+    private var cursor = -1
+
+    fun accept(change: Change) {
+        synchronized(this) {
+            when {
+                change.undo -> {
+                    if (cursor > 0 && history[cursor - 1] == change.after) {
+                        cursor--
+                    } else {
+                        history.clear()
+                        history.add(change.after)
+                        history.add(change.before)
+                        cursor = 0
+                    }
+                }
+                change.redo -> {
+                    if (cursor >= 0 && cursor + 1 < history.size && history[cursor + 1] == change.after) {
+                        cursor++
+                    } else {
+                        history.clear()
+                        history.add(change.before)
+                        history.add(change.after)
+                        cursor = 1
+                    }
+                }
+                else -> {
+                    if (cursor in history.indices && history[cursor] == change.before) {
+                        while (history.size > cursor + 1) {
+                            history.removeAt(history.lastIndex)
+                        }
+                        history.add(change.after)
+                        cursor = history.lastIndex
+                        if (history.size > MAX_HISTORY) {
+                            history.removeAt(0)
+                            cursor--
+                        }
+                    } else {
+                        history.clear()
+                        history.add(change.before)
+                        history.add(change.after)
+                        cursor = 1
+                    }
+                }
+            }
+            Unit
+        }
+    }
+
+    fun canUndo(owner: String): Boolean = synchronized(this) {
+        cursor > 0 && cursor in history.indices && history[cursor].owner == owner
+    }
+
+    fun canRedo(owner: String): Boolean = synchronized(this) {
+        cursor >= 0 && cursor + 1 < history.size && history[cursor].owner == owner
+    }
 
     private fun normalized(text: String) = text.trim().replace("\r\n", "\n").replace('\r', '\n')
 
@@ -53,22 +114,32 @@ internal object Expansion {
         owner: String,
         input: String,
         undo: Boolean = false,
+        redo: Boolean = false,
         generate: (String?, String) -> String
     ): Change {
         check(!Thread.currentThread().isInterrupted)
         val text = normalized(input)
         require(text.isNotEmpty()) { "原文为空" }
-        val snapshot = last
-        val prior = snapshot?.takeIf {
-            it.after.owner == owner && canonicalKey(it.after.text) == canonicalKey(text)
+        val (currentDraft, prevDraft, nextDraft) = synchronized(this) {
+            Triple(
+                history.getOrNull(cursor),
+                if (cursor > 0) history.getOrNull(cursor - 1) else null,
+                if (cursor >= 0) history.getOrNull(cursor + 1) else null
+            )
         }
+        val exact = currentDraft != null && currentDraft.owner == owner &&
+            canonicalKey(currentDraft.text) == canonicalKey(text)
         if (undo) {
-            require(prior != null && !prior.undo) { "没有可回退的上一版" }
-            return Change(prior.after, prior.before, true, text)
+            require(exact && prevDraft != null) { "没有可回退的上一版" }
+            return Change(currentDraft!!, prevDraft, undo = true, source = text, redo = false)
+        }
+        if (redo) {
+            require(exact && nextDraft != null) { "没有可反悔的版本" }
+            return Change(currentDraft!!, nextDraft, undo = false, source = text, redo = true)
         }
         // Exact matches take precedence: generated prose can itself contain # signs.
         val rules = mutableListOf<String>()
-        val body = if (prior != null && prior.after.round > 0) text else
+        val body = if (exact && currentDraft!!.round > 0) text else
             Regex("#([^#\\n]*)#").replace(text) { match ->
                 val rule = match.groupValues[1].trim()
                 if (rule.isEmpty()) match.value else {
@@ -77,7 +148,7 @@ internal object Expansion {
                 }
             }.trim()
         val instructions = rules.joinToString("\n")
-        val previous = snapshot?.after?.takeIf {
+        val previous = currentDraft?.takeIf {
             it.owner == owner && it.round > 0 && canonicalKey(it.text) == canonicalKey(body)
         }
         val result = if (previous != null && instructions.isEmpty()) expand(previous, generate)

@@ -71,8 +71,8 @@ internal object SanguoRewriter {
         "注：", "注:", "（注：", "(注:", "说明：", "解析：", "字数：", "原意："
     )
 
-    fun prepare(url: String, key: String, model: String, draft: String, owner: String, undo: Boolean = false) =
-        Expansion.prepare(owner, draft, undo) { system, input ->
+    fun prepare(url: String, key: String, model: String, draft: String, owner: String, undo: Boolean = false, redo: Boolean = false) =
+        Expansion.prepare(owner, draft, undo, redo) { system, input ->
             if (system == null) rewrite(url, key, model, input)
             else LlmClient.callLlmApi(url, key, model, system, input)
         }
